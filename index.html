@@ -51,6 +51,31 @@
 .placsp-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.placsp-metrics div{background:#f2f2ed;border-radius:7px;padding:8px 6px;min-width:0}.placsp-metrics strong{display:block;font-size:17px;color:var(--charcoal);font-variant-numeric:tabular-nums}.placsp-metrics span{display:block;font-size:9px;color:var(--muted);line-height:1.3;margin-top:2px}
 .placsp-dates,.placsp-note{font-size:10px;color:var(--muted);margin:9px 0 0;line-height:1.4}.placsp-note{margin-top:11px}
 @media(max-width:760px){.placsp-panel{padding:13px}.placsp-feeds{grid-template-columns:1fr}.placsp-metrics strong{font-size:15px}}
+
+/* Ajuste compacto de la barra lateral: todos los accesos visibles */
+.sidebar{padding:12px 13px 10px}
+.brand{padding:0 5px 12px}
+.brand img{width:140px;margin-bottom:8px}
+.side-label.filter-label{margin:10px 6px 6px}
+.side-filters{gap:4px;padding:0 1px}
+.side-filters label{font-size:9px;margin-top:2px;line-height:1.2}
+.side-filters input,.side-filters select{height:32px;padding:6px 8px;font-size:11px}
+.side-reset,.side-export{padding:6px 8px;font-size:11px;line-height:1.25}
+.side-reset{margin-top:3px}
+.side-action{gap:8px;padding:7px 8px;border-radius:8px}
+.side-action b{font-size:12px;line-height:1.2}
+.side-action small{font-size:10px;margin-top:2px;line-height:1.2}
+.side-icon{width:28px;height:28px;flex:0 0 28px;font-size:17px}
+.side-load,.side-demo{margin-top:5px!important}
+.side-load .side-icon{flex-basis:28px}
+.side-foot{padding:8px 6px 0;margin-top:auto;font-size:10px}
+.side-foot small{font-size:9px}
+@media(max-width:760px){
+ .sidebar{padding:12px 15px}
+ .brand{padding:0 0 10px}
+ .side-action{padding:7px 8px}
+}
+
 </style>
 </head>
 <body>
@@ -67,6 +92,7 @@
    <button id="resetFilters" type="button" class="side-reset">Limpiar filtros</button><button id="csv" class="side-export" type="button">⇩ Exportar CSV</button>
   </div>
 <button id="openStats" class="side-action"><span class="side-icon">▥</span><span><b>Consulta de importes</b><small>Estadísticas económicas</small></span><span class="side-arrow">›</span></button>
+<a class="side-action side-demo" href="detalle.html?demo=1" style="text-decoration:none"><span class="side-icon">▤</span><span><b>Vista de ficha</b><small>Ver diseño con datos de ejemplo</small></span><span class="side-arrow">›</span></a>
 <a class="side-action side-load" href="carga.html" style="text-decoration:none;margin-top:9px"><span class="side-icon">⇧</span><span><b>Carga manual ATOM</b><small>Importar ZIP o ficheros ATOM</small></span><span class="side-arrow">›</span></a>
  <div class="side-foot"><span class="status-dot"></span> Panel de seguimiento<br><small>GUAMAR · Uso interno</small></div>
 </aside>
