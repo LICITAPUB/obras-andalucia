@@ -88,7 +88,8 @@
    <label for="src">Fuente</label><select id="src"><option value="">Todas las fuentes</option><option>PLACSP</option><option>Junta de Andalucía</option><option>Ayuntamiento</option></select>
    <label for="est">Estado</label><select id="est"><option value="">Todos los estados</option><option>En plazo</option><option>Plazo vencido</option><option>En evaluación</option><option>Adjudicada</option><option>Resuelta</option><option>Anuncio previo</option><option>Anulada</option><option>Cerrada</option><option>Retirada del feed</option><option>Desconocido</option></select>
    <label for="clas">Clasificación</label><select id="clas"><option value="">Todas las clasificaciones</option><option value="obra_confirmada">Obras confirmadas</option><option value="candidato_cpv">Candidatos por CPV</option><option value="sin_clasificar">Sin clasificar</option></select>
-   <label for="imp">Importe mínimo</label><select id="imp"><option value="0">Cualquier importe</option><option value="1000000">Más de 1 M€</option><option value="5000000">Más de 5 M€</option></select>
+   <label for="imp">Tramo de importe</label><select id="imp"><option value="all">Todos los importes</option><option value="1-2">De 1 a menos de 2 M€</option><option value="2-3">De 2 a menos de 3 M€</option><option value="3-4">De 3 a menos de 4 M€</option><option value="4-5">De 4 a 5 M€ (inclusive)</option><option value="5+">Más de 5 M€</option></select>
+   <label for="orden">Ordenar tarjetas por</label><select id="orden"><option value="fecha">Fecha de publicación (más recientes)</option><option value="importe-desc">Importe (mayor a menor)</option><option value="importe-asc">Importe (menor a mayor)</option></select>
    <button id="resetFilters" type="button" class="side-reset">Limpiar filtros</button><button id="csv" class="side-export" type="button">⇩ Exportar CSV</button>
   </div>
 <button id="openStats" class="side-action"><span class="side-icon">▥</span><span><b>Consulta de importes</b><small>Estadísticas económicas</small></span><span class="side-arrow">›</span></button>
@@ -331,8 +332,18 @@ function buildLots(box,d){
 function fichaDe(d){return d&&d.ficha?d.ficha:null}
 
 function filt(){
- var q=nm($("q").value),p=$("prov").value,s=$("src").value,e=$("est").value,m=+$("imp").value,k=$("clas").value;
- return D.filter(function(d){return(!p||d.prov===p)&&(!s||d.src===s)&&(!e||estadoVisible(d)===e)&&(!k||(k==="sin_clasificar"?!d.clasificacion_radar:d.clasificacion_radar===k))&&d.imp>=m&&(!q||nm(d.t+" "+d.mun+" "+d.org+" "+d.id+" "+(d.cpv||[]).join(" ")+" "+(d.clasificacion_radar||"")+" "+JSON.stringify(d.lotes||[])+" "+(d.ficha?JSON.stringify(d.ficha):"")).indexOf(q)>=0)}).sort(function(a,b){return b.imp-a.imp})
+ var q=nm($("q").value),p=$("prov").value,s=$("src").value,e=$("est").value,k=$("clas").value,r=$("imp").value,orden=$("orden").value;
+ return D.filter(function(d){
+  var importe=Number(d.imp)||0,okImporte=r==="all"||(r==="1-2"&&importe>=1000000&&importe<2000000)||(r==="2-3"&&importe>=2000000&&importe<3000000)||(r==="3-4"&&importe>=3000000&&importe<4000000)||(r==="4-5"&&importe>=4000000&&importe<=5000000)||(r==="5+"&&importe>5000000);
+  return (!p||d.prov===p)&&(!s||d.src===s)&&(!e||estadoVisible(d)===e)&&(!k||(k==="sin_clasificar"?!d.clasificacion_radar:d.clasificacion_radar===k))&&okImporte&&(!q||nm(d.t+" "+d.mun+" "+d.org+" "+d.id+" "+(d.cpv||[]).join(" ")+" "+(d.clasificacion_radar||"")+" "+JSON.stringify(d.lotes||[])+" "+(d.ficha?JSON.stringify(d.ficha):"")).indexOf(q)>=0);
+ }).sort(function(a,b){
+  if(orden==="importe-desc")return (Number(b.imp)||0)-(Number(a.imp)||0);
+  if(orden==="importe-asc")return (Number(a.imp)||0)-(Number(b.imp)||0);
+  var fa=Date.parse(a.up||""),fb=Date.parse(b.up||""),va=Number.isFinite(fa),vb=Number.isFinite(fb);
+  if(va&&vb&&fa!==fb)return fb-fa;
+  if(va!==vb)return va?-1:1;
+  return (Number(b.imp)||0)-(Number(a.imp)||0);
+ });
 }
 
 
@@ -382,8 +393,8 @@ function render(){
   buildLots(e.querySelector(".lotes-slot"),d);docs(e.querySelector(".dc"),d);
   e.onclick=function(ev){if(ev.target.closest("a,button,details,summary,input,select,label"))return;window.location.href="detalle.html?id="+encodeURIComponent(d.id||d.k)};l.appendChild(e)});
 }
-["q","prov","src","est","clas","imp","col"].forEach(function(i){$(i).addEventListener("input",render)});
- $("resetFilters").onclick=function(){$("q").value="";["prov","src","est","clas"].forEach(function(i){$(i).value=""});$("imp").value="0";render()};
+["q","prov","src","est","clas","imp","orden","col"].forEach(function(i){$(i).addEventListener("input",render);$(i).addEventListener("change",render)});
+ $("resetFilters").onclick=function(){$("q").value="";["prov","src","est","clas"].forEach(function(i){$(i).value=""});$("imp").value="all";$("orden").value="fecha";render()};
 
 /* ---- exportación ---- */
 $("csv").onclick=async function(){
