@@ -1,0 +1,50 @@
+name: LICITAPUB - publicar web sin sincronizar datos
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "detalle.html"
+      - "carga.html"
+      - "data/**"
+      - ".github/workflows/publicar-web.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Descargar versión de main
+        uses: actions/checkout@v4
+
+      - name: Preparar sitio estático
+        run: |
+          mkdir -p _site
+          cp index.html detalle.html carga.html _site/
+          cp -r data _site/
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Crear paquete de publicación
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Publicar en GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
