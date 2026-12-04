@@ -50,6 +50,15 @@ class SirecImportTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             mod.validate_paths(Path("/tmp/base.json"),Path("/tmp/base.json"))
         mod.validate_paths(Path("/tmp/base.json"),Path("/tmp/copia.json"))
+    def test_updates_dataset_metadata_after_import(self):
+        data={"D":[],"info":"old","updated":"01/01/2026"}
+        report={"missing":[{"idExpediente":"999001","numeroExpediente":"CONTR 2026 0000999001"}]}
+        mod.fetch_detail=lambda sid:self.sample()
+        result=mod.import_report(data,report,"2024-01-01",set(),0,"2026-12-04T10:00:00+01:00")
+        self.assertEqual(result["added"],1)
+        self.assertEqual(data["updated"],"04/12/2026")
+        self.assertIn("PLACSP + SIREC",data["info"])
+        self.assertIn("1 licitaciones",data["info"])
     def test_existing_keys_normalization(self):
         data={"D":[{"id":"CONTR 2026 0000999001","u":"https://www.juntadeandalucia.es/x?idExpediente=999001"}]}
         report={"missing":[{"idExpediente":"999001","numeroExpediente":"CONTR 2026 0000999001"}]}
