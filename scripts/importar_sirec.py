@@ -166,6 +166,10 @@ def map_detail(source: dict, imported_at: str) -> dict:
         record["ap"] = 1
     return record
 
+def validate_paths(data_path: Path, out_path: Path) -> None:
+    if data_path.resolve() == out_path.resolve():
+        raise ValueError("--out debe ser distinto de --data para proteger la base original")
+
 def import_report(data: dict, report: dict, cutoff: str, ids: set[str], limit: int, imported_at: str) -> dict:
     existing_numbers, existing_sirec = set(), set()
     for row in data.get("D", []):
@@ -219,10 +223,14 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=0, help="Máximo de candidatos; 0 = todos")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
-    if args.data.resolve() == args.out.resolve():
-        parser.error("--out debe ser distinto de --data para proteger la base original")
+    try:
+        validate_paths(args.data, args.out)
+    except ValueError as exc:
+        parser.error(str(exc))
     data = json.loads(args.data.read_text(encoding="utf-8"))
     report = json.loads(args.report.read_text(encoding="utf-8"))
+    if not report.get("complete", False):
+        parser.error("No se importan candidatos de una auditoría SIREC incompleta")
     imported_at = datetime.now().astimezone().isoformat(timespec="seconds")
     result = import_report(data, report, args.since, set(args.id), args.limit, imported_at)
     print(f"RESULTADO | seleccionados={result['selected']} | añadidos={result['added']} | omitidos={result['skipped']} | errores={len(result['errors'])} | dry_run={args.dry_run}")
