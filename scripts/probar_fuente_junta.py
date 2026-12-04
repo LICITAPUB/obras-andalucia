@@ -2,6 +2,7 @@
 """Sondeo de solo lectura de fichas SIREC para localizar enlaces documentales."""
 import re
 import json
+import urllib.error
 import urllib.request
 from urllib.parse import urljoin
 from html.parser import HTMLParser
@@ -155,9 +156,9 @@ def main():
                 if hits:
                     source = hits[0].get("_source", {})
                     print("DETAIL_KEYS |", sorted(source.keys()))
-                    for key in ("numeroExpediente", "tituloExpediente", "tipoContratoNombre", "importeLicitacion",
-                                "valorEstimado", "fechaPublicacion", "fechaLimitePresentacion", "lugarEjecucion",
-                                "presupuesto", "anuncios", "documentos"):
+                    for key in ("numeroExpediente", "titulo", "tipoContrato", "codigosCpv", "provinciasEjecucion",
+                                "importeLicitacion", "valorEstimado", "fechaPublicacion", "fechaLimitePresentacion",
+                                "lugarEjecucion", "presupuesto", "anuncios", "documentos"):
                         value = source.get(key)
                         if isinstance(value, list):
                             print(f"DETAIL_FIELD[{key}] count={len(value)}")
