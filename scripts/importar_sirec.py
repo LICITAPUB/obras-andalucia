@@ -231,6 +231,12 @@ def import_report(data: dict, report: dict, cutoff: str, ids: set[str], limit: i
         if index + 1 < len(candidates):
             time.sleep(0.15)
     data["D"].sort(key=lambda x: str(x.get("up") or ""), reverse=True)
+    if added:
+        data["updated"] = datetime.fromisoformat(imported_at).strftime("%d/%m/%Y")
+        data["info"] = (
+            f"{len(data['D'])} licitaciones de obra en Andalucía · PLACSP + SIREC · "
+            f"criterio total/ejecución aplicado a nuevos registros · desde {cutoff}"
+        )
     return {"selected": len(candidates), "added": len(added), "skipped": len(skipped), "errors": errors, "added_records": added, "skipped_records": skipped}
 
 def main() -> int:
