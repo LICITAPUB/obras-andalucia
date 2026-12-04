@@ -96,3 +96,17 @@ La consulta POST al índice de detalle ha respondido correctamente (`hits=1`) pa
 Cada documento trae `id`, `nombre`, `categoria`, `fechaPublicacion`, `estado`, `sha256` y una URL directa `descarga` bajo `pdc_sirec_documentacion/rest/descargar/documento/{id}`. El API también devuelve anuncios y sus PDF bajo `.../descargar/anuncio/{id}`.
 
 Por tanto, el endpoint está verificado en vivo y proporciona los metadatos necesarios para construir un refrescador documental SIREC sin raspar HTML.
+
+### Refrescador SIREC probado en copia temporal
+
+Se ha creado `scripts/refrescar_documentos_sirec.py`. Consulta el índice de detalle, conserva los documentos existentes, añade los documentos activos por URL y marca la fuente como `SIREC`. El formato compacto es compatible con el visor actual de `dc`; las URL se guardan como enlaces absolutos.
+
+GitHub Actions ha superado las 6 pruebas unitarias y una prueba real de extremo a extremo sobre una copia temporal de `data/obras.json`:
+
+- Registro `20870863` / `CONTR 2026 0000310097`.
+- API SIREC: 14 documentos.
+- Documentos nuevos añadidos a la copia: 14.
+- Se comprobó el acta publicada el 03/12/2026.
+- Errores: 0.
+
+La base del repositorio y MAIN no se han modificado. La ejecución de producción queda pendiente de integración selectiva y aprobación.
