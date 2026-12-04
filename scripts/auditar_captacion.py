@@ -17,7 +17,8 @@ def norm(s):
  s=unicodedata.normalize("NFD",s or "")
  return re.sub(r"[^a-z0-9]+"," ","".join(c for c in s if unicodedata.category(c)!="Mn").lower()).strip()
 def direct(node,name):
- return [x for x in list(node or []) if x.tag.rsplit("}",1)[-1]==name]
+ if node is None: return []
+ return [x for x in list(node) if x.tag.rsplit("}",1)[-1]==name]
 def descendants(node,name):
  return [x for x in node.iter() if x is not node and x.tag.rsplit("}",1)[-1]==name] if node is not None else []
 def val(node,name,deep=False):
