@@ -50,7 +50,7 @@ En `scripts/actualizar.py`, el presupuesto de páginas por ejecución se compart
 
 La nueva estrategia debe repartir el presupuesto de forma equilibrada entre los feeds pendientes (round-robin), sin borrar ni reiniciar los cursores existentes. La auditoría medirá las ausencias antes de cambiar el capturador.
 
-La propuesta de reparto justo ya está implementada en la copia de trabajo de `scripts/actualizar.py` de esta rama. Mantiene los cursores existentes y alterna una página por feed pendiente; si uno falla, el otro puede seguir avanzando. Sus cuatro pruebas unitarias han pasado en GitHub Actions. La validación con feeds reales y copia temporal del histórico queda como siguiente comprobación, antes de cualquier integración.
+La propuesta de reparto justo ya está implementada en la copia de trabajo de `scripts/actualizar.py` de esta rama. Mantiene los cursores existentes y alterna una página por feed pendiente; si uno falla, el otro puede seguir avanzando. Sus cinco pruebas unitarias han pasado en GitHub Actions. La validación con feeds reales y copia temporal del histórico queda como siguiente comprobación, antes de cualquier integración.
 
 ## Muestra de enlaces presentes en la base actual
 
