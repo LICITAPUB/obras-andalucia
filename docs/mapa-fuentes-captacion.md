@@ -49,3 +49,5 @@ La Junta de Andalucía mantiene una Plataforma de Contratación propia con busca
 En `scripts/actualizar.py`, el presupuesto de páginas por ejecución se comparte entre los feeds, pero se recorren en orden fijo (`perfiles` antes que `agregadas`). Si el primer feed consume las 12 páginas disponibles, el segundo no avanza en esa ejecución. Esto no demuestra por sí solo una pérdida definitiva, pero sí puede retrasar la detección de publicaciones de plataformas agregadas mientras se procesa el primer feed.
 
 La nueva estrategia debe repartir el presupuesto de forma equilibrada entre los feeds pendientes (round-robin), sin borrar ni reiniciar los cursores existentes. La auditoría medirá las ausencias antes de cambiar el capturador.
+
+La propuesta de reparto justo ya está implementada en la copia de trabajo de `scripts/actualizar.py` de esta rama. Mantiene los cursores existentes y alterna una página por feed pendiente; si uno falla, el otro puede seguir avanzando. Sus cuatro pruebas unitarias han pasado en GitHub Actions. La validación con feeds reales y copia temporal del histórico queda como siguiente comprobación, antes de cualquier integración.
