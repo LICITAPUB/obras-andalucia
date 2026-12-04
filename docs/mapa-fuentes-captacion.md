@@ -165,3 +165,7 @@ El importador conserva el identificador SIREC, el enlace oficial, la clasificaci
 La ficha de detalle SIREC también expone `lotes` con `numeroLote`, `titulo`, `valorEstimado`, CPV y localización propia. El importador ya transforma esos datos al esquema actual `id/t/imp/mun/prov`, sin perder el desglose por lotes.
 
 La auditoría completa ha leído todas las páginas del índice por provincia: 19.142 filas brutas, 721 filas que cumplen localmente fecha/importe/tipo/provincia y 562 expedientes únicos tras deduplicar los que se ejecutan en varias provincias. La paginación quedó completa en las ocho provincias (2–4 páginas por provincia), con cero errores; de esos 562, 42 ya estaban en la base y 520 faltaban.
+
+### Tratamiento de expedientes con varias provincias
+
+Los registros SIREC con varias provincias se mantienen como un único expediente (sin duplicarlos), pero el filtro provincial y la búsqueda consideran todas las provincias de `provincias_ejecucion`. La ficha y el CSV muestran la relación completa. El gráfico reparte el importe por lotes cuando hay desglose; si no, lo distribuye entre las provincias indicadas. Al seleccionar una provincia, el importe completo del expediente se refleja en esa selección.
