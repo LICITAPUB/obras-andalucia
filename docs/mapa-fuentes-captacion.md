@@ -161,3 +161,5 @@ La muestra confirma que el índice de listado identifica tanto licitaciones en e
 `scripts/importar_sirec.py` ya ha superado una prueba real con cuatro expedientes ausentes: importó los cuatro, mapeó sus estados y añadió 996 documentos (40, 14, 898 y 44 respectivamente), con cero errores. La salida se escribió únicamente en `/tmp/obras-sirec-import-test.json`; MAIN y la base del repositorio no se modificaron.
 
 El importador conserva el identificador SIREC, el enlace oficial, la clasificación de obra, el importe total, las provincias de ejecución, el estado, el plazo y la documentación. Se ha añadido también el mapeo de lotes desde el detalle SIREC, que se está validando en la siguiente ejecución.
+
+La ficha de detalle SIREC también expone `lotes` con `numeroLote`, `titulo`, `valorEstimado`, CPV y localización propia. El importador ya transforma esos datos al esquema actual `id/t/imp/mun/prov`, sin perder el desglose por lotes.
