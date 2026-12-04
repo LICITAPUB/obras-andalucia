@@ -442,7 +442,7 @@ function renderSirecProgress(data){
  $("sirecDetected").textContent=fmt(p.unique_candidates);
  $("sirecExisting").textContent=fmt(p.already_present);
  $("sirecAdded").textContent=fmt(p.records_added);
- $("sirecDates").textContent="Última auditoría: "+date(p.updated_at)+" · corte desde "+date(p.date_cutoff)+" · páginas: "+fmt(p.pages_processed)+" · omitidos: "+fmt(p.records_skipped);
+ $("sirecDates").textContent="Última auditoría: "+date(p.updated_at)+" · corte desde "+date(p.date_cutoff)+" · páginas: "+fmt(p.pages_processed)+" · omitidos: "+fmt(p.records_skipped)+" · fichas sin detalle: "+fmt(p.detail_unavailable)+" · diferencias de número: "+fmt(p.detail_number_mismatches);
  $("sirecState").textContent=p.complete?"Captura SIREC completada":"Captura SIREC con incidencias";
  $("sirecState").className="placsp-state "+(p.complete?"complete":"pending");
 }
