@@ -1,0 +1,45 @@
+# Mapa de fuentes para la captación de obras en Andalucía
+
+**Rama:** `fase-2/auditoria-captacion`  
+**Estado:** inventario inicial; cobertura pendiente de contraste con el escaneo independiente.  
+**Regla de seguridad:** este documento no modifica `data/obras.json`, checkpoints ni el capturador de producción.
+
+## Fuentes ya consultadas por LICITAPUB
+
+| Fuente | Endpoint | Cobertura conocida |
+|---|---|---|
+| PLACSP - perfiles alojados | `https://contrataciondelestado.es/sindicacion/sindicacion_643/licitacionesPerfilesContratanteCompleto3.atom` | Perfiles de contratante alojados directamente en la Plataforma estatal. |
+| PLACSP - plataformas agregadas | `https://contrataciondelestado.es/sindicacion/sindicacion_1044/PlataformasAgregadasSinMenores.atom` | Publicaciones agregadas desde plataformas externas, sin contratos menores. |
+
+Ambos endpoints son los que utiliza actualmente `scripts/actualizar.py`. La auditoría independiente recorre sus páginas ATOM desde la fecha de corte y compara las entradas válidas con la base actual.
+
+## Fuentes autonómicas y cobertura local
+
+La documentación oficial distingue entre perfiles alojados en PLACSP y perfiles alojados en plataformas propias de una comunidad autónoma. En el caso de las administraciones locales, pueden adherirse a PLACSP o a la plataforma autonómica disponible. Cuando se utiliza una plataforma propia, la información se comunica a PLACSP mediante mecanismos de agregación, con un conjunto reducido de datos.
+
+La Junta de Andalucía mantiene una Plataforma de Contratación propia con buscadores de licitaciones, adjudicaciones, formalizaciones, anulaciones y otros estados:
+
+- Plataforma de Contratación de la Junta: https://www.juntadeandalucia.es/contratacion/document/MainMenuProfile.action
+- Buscador de licitaciones: https://www.juntadeandalucia.es/contratacion/document/ContractNoticeSearch.action
+- Información general de contratación de la Junta: https://www.juntadeandalucia.es/servicios/licitaciones-contratos.html
+
+## Consecuencias para el nuevo motor
+
+1. No basta con afirmar que se cubren todos los ayuntamientos por consultar el feed estatal: hay que comprobar qué plataforma utiliza cada órgano y si sus publicaciones llegan al feed agregado.
+2. El feed 1044 es imprescindible para detectar publicaciones de plataformas externas, pero el conjunto reducido puede no contener todos los datos necesarios para enriquecer la ficha.
+3. Cuando una entrada agregada incluya un enlace oficial externo, el motor debe conservarlo y, si hace falta, consultar la ficha de origen para completar campos y documentos.
+4. La incorporación directa de otra plataforma solo se aprobará después de demostrar que aporta expedientes ausentes en ambos feeds, evitando duplicados y dobles conteos.
+5. El inventario municipal debe crecer a partir de ausencias comprobadas en la auditoría, no de una lista indiscriminada de portales.
+
+## Fuentes oficiales de referencia
+
+- Punto de Acceso General, publicidad de los procedimientos: https://administracion.gob.es/tu-espacio-europeo/derechos-obligaciones/empresas/contratacion-publica/participar-licitaciones/publicidad
+- Especificación del mecanismo de sindicación PLACSP: https://www.hacienda.gob.es/DGPatrimonio/Plataforma_Contratacion/especificacion-sindicacion-1-3.pdf
+- Página de contratación pública de la Junta de Andalucía: https://www.juntadeandalucia.es/temas/contratacion-publica/perfiles-licitaciones.html
+
+## Pendiente de validar
+
+- Cuántos expedientes que cumplen los criterios aparecen en los dos feeds y no están en `data/obras.json`.
+- Si hay registros de plataformas externas con enlace de origen que no se puedan enriquecer correctamente.
+- Qué ayuntamientos u órganos concretos publican fuera de los feeds consultados.
+- Si las ausencias son de captura inicial, de actualizaciones posteriores o de datos/documentos de la ficha.
