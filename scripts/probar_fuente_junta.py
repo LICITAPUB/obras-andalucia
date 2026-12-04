@@ -55,13 +55,26 @@ def main():
                 "idExpediente", "numeroExpediente", "titulo", "tipoContrato", "codigosCpv",
                 "importeLicitacion", "valorEstimado", "fechaPublicacion", "lugarEjecucion",
                 "provinciasEjecucion", "perfilContratante")}, ensure_ascii=False)[:2200])
+        provinces = ["04", "11", "14", "18", "21", "23", "29", "41"]
         queries = {
             "bool_id_conocido": {"bool": {"must": [{"match": {"_id": "1036598"}}]}},
-            "bool_tipo_OBR": {"bool": {"must": [{"match": {"tipoContrato.codigo": "OBR"}}]}},
-            "bool_cpv_45": {"bool": {"must": [{"match": {"codigosCpv": "45"}}]}},
-            "bool_importe_gt_1m": {"bool": {"filter": [{"range": {"valorEstimado": {"gt": 1000000}}}]}},
-            "bool_fecha_desde_2024": {"bool": {"filter": [{"range": {"fechaPublicacion": {"gte": "2024-01-01"}}}]}},
-            "bool_provincia_29": {"bool": {"must": [{"match": {"provinciasEjecucion": "29"}}]}},
+            "must_tipo_OBRA": {"bool": {"must": [{"match": {"tipoContrato.codigo": "OBRA"}}]}},
+            "must_cpv_prefix_45": {"bool": {"must": [{"prefix": {"codigosCpv": "45"}}]}},
+            "must_importe_gt_1m": {"bool": {"must": [{"range": {"valorEstimado": {"gt": 1000000}}}]}},
+            "must_fecha_desde_2024": {"bool": {"must": [{"range": {"fechaPublicacion": {"gte": "2024-01-01"}}}]}},
+            "must_provincias_andalucia": {"bool": {"must": [{"terms": {"provinciasEjecucion": provinces}}]}},
+            "obras_andalucia": {"bool": {
+                "must": [
+                    {"range": {"fechaPublicacion": {"gte": "2024-01-01"}}},
+                    {"range": {"valorEstimado": {"gt": 1000000}}},
+                    {"terms": {"provinciasEjecucion": provinces}}
+                ],
+                "should": [
+                    {"match": {"tipoContrato.codigo": "OBRA"}},
+                    {"prefix": {"codigosCpv": "45"}}
+                ],
+                "minimum_should_match": 1
+            }}
         }
         for label, query in queries.items():
             body = json.dumps({"query": query, "size": 5, "sort": [{"fechaPublicacion": {"order": "desc"}}]}).encode("utf-8")
