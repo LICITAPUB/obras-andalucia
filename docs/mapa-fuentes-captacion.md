@@ -69,3 +69,19 @@ En esa misma muestra, los 38 registros con enlace directo a la Junta tienen `dc=
 Se ha probado la consulta HTTP de dos fichas SIREC de la muestra. Ambas responden `HTTP 200` y redirigen desde la ruta antigua `pdc_sirec/.../detalle-licitacion.jsf` a `pdc-front-publico/perfiles-licitaciones/detalle-licitacion?idExpediente=...`. La respuesta HTML contiene unos 79 KB, pero no incluye enlaces de documentos ni formularios en el HTML inicial: la ficha es una aplicación Angular y carga un bundle `main.*.js`.
 
 Conclusión provisional: el extractor documental basado en filas HTML de PLACSP no sirve directamente para estas fichas. El siguiente paso es localizar en el bundle Angular los endpoints JSON/REST que alimentan el detalle y sus documentos; el sondeo automatizado está en marcha.
+
+## API de datos descubierta en el bundle Angular
+
+El bundle público `main.c8676842586948c4.js` revela que la ficha no obtiene sus datos del HTML, sino de un servicio Elasticsearch expuesto bajo:
+
+`https://www.juntadeandalucia.es/haciendayadministracionpublica/apl/pdc-front-publico/elastic/`
+
+Índices y operaciones observados en el código cliente:
+
+- `sirec_pdc_expedientes_details/_search?pretty`: detalle de expediente. La aplicación envía un POST con `{"query":{"match":{"_id":"<idExpediente>"}}}`.
+- `sirec_pdc_expedientes/_search?pretty`: índice de expedientes para búsquedas/listados.
+- `sirec_pdc_perfiles_contratante_details/_search?pretty`: detalle del perfil de contratante.
+- `/feed/rssContratacionPublicaPost` y `/feed/rssContratacionPublica`: generación y descarga de RSS para consultas.
+- `/feed/rssPublicadasPost`: generación de RSS de publicaciones.
+
+Esto ofrece una vía mucho más sólida que raspar el HTML. Falta validar la respuesta JSON real y localizar en ella los anuncios/documentos y sus enlaces de descarga; el sondeo de solo lectura está comprobando ahora el endpoint de detalle para dos expedientes conocidos.
