@@ -144,3 +144,14 @@ El campo `fechaPublicacion` no está respondiendo al filtro `range` probado, as�
 La consulta combinada de control para Huelva (`tipoContrato.codigo=OBRA`, `valorEstimado>1.000.000`, `provinciasEjecucion=21`) devuelve 1.405 expedientes. Esto demuestra que el índice puede filtrarse de forma suficientemente selectiva para hacer una auditoría directa por provincia sin recorrer sus 956.948 registros completos.
 
 La consulta combinada por provincia devuelve estos totales brutos (antes del corte local de fecha y antes de deduplicar expedientes con varias provincias): Almería 2.178; Cádiz 2.391; Córdoba 2.045; Granada 2.615; Huelva 1.405; Jaén 2.363; Málaga 2.998; Sevilla 3.147. La suma de consultas es 19.142 filas; no equivale a expedientes únicos.
+
+### Validación de candidatos ausentes en fichas de detalle
+
+Se han contrastado cuatro candidatos del informe con el API de detalle SIREC. Los cuatro existen y sus campos de tipo, importe y provincia coinciden con el criterio de obras:
+
+- `CONTR 2026 0000048095` (22.191.857,61 €, tipo `OBRA`, estado `EVA/Evaluación`, fecha de publicación 03/12/2026): 14 documentos, incluido un acta de mesa publicada el 03/12/2026.
+- `CONTR 2025 0000563714` (6.418.068,60 €, tipo `OBRA`, estado `ADJ/Adjudicado`, fecha 26/11/2026): 44 documentos.
+- `CONTR 2021 0000924573` (22.324.385,66 €, tipo `OBRA`, estado `RES/Resuelto`, actualización 03/12/2026): 40 documentos; su plazo terminó en 2022, pero el expediente recibió documentación nueva.
+- `CONTR 2024 0000887491` (201.484.140 €, tipo `OBRA`, estado `RES/Resuelto`, actualización 03/12/2026): 898 documentos.
+
+La muestra confirma que el índice de listado identifica tanto licitaciones en evaluación como adjudicadas y expedientes resueltos que reciben nuevas publicaciones. El importador deberá conservar el estado y la fecha de actualización; no debe descartar automáticamente los expedientes por tener un número de contrato de un año anterior.
