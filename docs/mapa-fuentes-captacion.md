@@ -51,3 +51,9 @@ En `scripts/actualizar.py`, el presupuesto de páginas por ejecución se compart
 La nueva estrategia debe repartir el presupuesto de forma equilibrada entre los feeds pendientes (round-robin), sin borrar ni reiniciar los cursores existentes. La auditoría medirá las ausencias antes de cambiar el capturador.
 
 La propuesta de reparto justo ya está implementada en la copia de trabajo de `scripts/actualizar.py` de esta rama. Mantiene los cursores existentes y alterna una página por feed pendiente; si uno falla, el otro puede seguir avanzando. Sus cuatro pruebas unitarias han pasado en GitHub Actions. La validación con feeds reales y copia temporal del histórico queda como siguiente comprobación, antes de cualquier integración.
+
+## Muestra de enlaces presentes en la base actual
+
+En la base consultada (1.860 registros, actualización 04/12/2026) hay 112 expedientes cuyo órgano se clasifica como Junta de Andalucía. De ellos, 74 conservan un enlace de detalle en PLACSP y 38 enlazan directamente con `www.juntadeandalucia.es` (ruta SIREC/Perfil de contratante).
+
+Esto confirma que el motor ya recibe registros procedentes de la plataforma autonómica a través de la sindicación, pero no todos tienen el mismo dominio de detalle. Los 38 enlaces autonómicos deben tratarse como una familia de origen diferenciada para las pruebas de enriquecimiento documental; no se deben descartar ni convertir a enlaces PLACSP por suposición.
