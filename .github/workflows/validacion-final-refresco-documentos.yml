@@ -1,0 +1,50 @@
+name: Validación final del refresco documental PLACSP
+
+on:
+  push:
+    branches:
+      - fase-1/telemetria-historico
+    paths:
+      - scripts/refrescar_documentos.py
+      - tests/test_refrescar_documentos.py
+      - .github/workflows/validacion-final-refresco-documentos.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fase-1/telemetria-historico
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Instalar parser XML para Node.js
+        run: npm install --no-save @xmldom/xmldom@0.9.8
+      - name: Ejecutar todas las pruebas
+        run: python -m unittest discover -s tests -v
+      - name: Obtener copia temporal de la base actual de MAIN
+        run: |
+          git fetch origin main --depth=1
+          git show FETCH_HEAD:data/obras.json > /tmp/obras-main.json
+      - name: Aplicar refresco en copia temporal (nunca en MAIN)
+        run: python -u scripts/refrescar_documentos.py --out /tmp/obras-main.json --id 20716093
+      - name: Verificar que aparece la convocatoria de sesión 3
+        run: |
+          python - <<'PY'
+          import json
+          data = json.load(open("/tmp/obras-main.json", encoding="utf-8"))
+          record = next(x for x in data["D"] if x.get("k") == "20716093")
+          names = [x[1] for x in record.get("dc", []) if len(x) > 1]
+          assert "Convocatoria mesa de contratación sesión 3" in names, names
+          print("OK: sesión 3 presente en copia temporal")
+          print("Documentos en ficha:", len(record.get("dc", [])))
+          print("Refrescado:", record.get("docs_refrescados_en"))
+          PY
