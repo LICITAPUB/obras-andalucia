@@ -344,6 +344,17 @@ def page_updated(root):
     return max((entry.findtext("{*}updated") or ""
                 for entry in root.findall("{*}entry")), default="")
 
+def next_pending_feed(feed_names, feed_states, blocked, cursor):
+    """Elige el siguiente feed pendiente en orden circular, evitando el bloqueo por fuente."""
+    count = len(feed_names)
+    for offset in range(count):
+        index = (cursor + offset) % count
+        name = feed_names[index]
+        if name not in blocked and not feed_states[name].get("done"):
+            return name, (index + 1) % count
+    return None, cursor
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--pages-per-run", type=int, default=12)
@@ -443,68 +454,76 @@ def main():
         atomic_json(out, meta)
         atomic_json(checkpoint, state)
 
+    # Planificador justo: avanza una página de cada feed por turno.
+    # Así, el feed de perfiles no consume todo el presupuesto dejando atrás
+    # las plataformas agregadas. Los cursores/checkpoints existentes se conservan.
     budget = args.pages_per_run
-    failure = None
-    for name, start_url in FEEDS.items():
-        feed_state = state["feeds"][name]
-        if feed_state.get("done"):
-            continue
-        while budget > 0:
-            url = feed_state.get("next_url") or start_url
-            print(f"{mode} / {name}: descargando página, quedan {budget} en este lote", flush=True)
-            try:
-                root = ET.fromstring(fetch(url))
-                accepted, unique_added = collect(root, acc)
-            except Exception as exc:
-                failure = f"{name}: {exc}"
-                print("ERROR recuperable:", failure, file=sys.stderr, flush=True)
-                break
+    feed_names = list(FEEDS)
+    blocked = set()
+    cursor = 0
+    failures = []
 
-            updated = page_updated(root)
-            page_dates = [
-                (entry.findtext("{*}updated") or "").strip()
-                for entry in root.findall("{*}entry")
-            ]
-            page_dates = [value for value in page_dates if value]
-            stats = telemetry[name]
-            stats["pages_processed"] += 1
-            stats["entries_seen"] += len(root.findall("{*}entry"))
-            stats["entries_matching_filters"] += accepted
-            stats["unique_records_added"] += unique_added
-            if page_dates:
-                page_oldest = min(page_dates)
-                page_newest = max(page_dates)
-                if not stats["oldest_updated"] or page_oldest < stats["oldest_updated"]:
-                    stats["oldest_updated"] = page_oldest
-                if page_newest > stats["newest_updated"]:
-                    stats["newest_updated"] = page_newest
-            feed_state["latest_updated"] = max(feed_state.get("latest_updated", ""), updated)
-            next_url = page_next(root)
-
-            # Paginación oficial: orden global por updated, descendente.
-            # Se termina el feed cuando la fecha más reciente de la página
-            # ya es anterior al 01/01/2024 (en ese punto todas son más antiguas).
-            older_than_cutoff = bool(updated) and updated[:10] < FECHA_MINIMA
-            older_incremental = bool(
-                mode == "incremental" and updated and updated[:10] < state["cycle_since"]
-            )
-            feed_state["done"] = not next_url or older_than_cutoff or older_incremental
-            feed_state["next_url"] = None if feed_state["done"] else next_url
-            budget -= 1
-            save()
-
-            print(
-                f"  entradas vistas: {stats['entries_seen']} · "
-                f"coincidencias: {stats['entries_matching_filters']} · "
-                f"registros únicos nuevos: {stats['unique_records_added']}",
-                flush=True,
-            )
-            if feed_state["done"]:
-                print(f"{name}: feed terminado", flush=True)
-                break
-            time.sleep(0.5)
-        if failure or budget == 0:
+    while budget > 0:
+        name, cursor = next_pending_feed(feed_names, state["feeds"], blocked, cursor)
+        if name is None:
             break
+        start_url = FEEDS[name]
+        feed_state = state["feeds"][name]
+        url = feed_state.get("next_url") or start_url
+        print(f"{mode} / {name}: descargando página, quedan {budget} en este lote", flush=True)
+        try:
+            root = ET.fromstring(fetch(url))
+            accepted, unique_added = collect(root, acc)
+        except Exception as exc:
+            failure = f"{name}: {exc}"
+            failures.append(failure)
+            blocked.add(name)
+            print("ERROR recuperable:", failure, file=sys.stderr, flush=True)
+            # No reintenta este feed en bucle; el otro puede seguir avanzando.
+            continue
+
+        updated = page_updated(root)
+        page_dates = [
+            (entry.findtext("{*}updated") or "").strip()
+            for entry in root.findall("{*}entry")
+        ]
+        page_dates = [value for value in page_dates if value]
+        stats = telemetry[name]
+        stats["pages_processed"] += 1
+        stats["entries_seen"] += len(root.findall("{*}entry"))
+        stats["entries_matching_filters"] += accepted
+        stats["unique_records_added"] += unique_added
+        if page_dates:
+            page_oldest = min(page_dates)
+            page_newest = max(page_dates)
+            if not stats["oldest_updated"] or page_oldest < stats["oldest_updated"]:
+                stats["oldest_updated"] = page_oldest
+            if page_newest > stats["newest_updated"]:
+                stats["newest_updated"] = page_newest
+        feed_state["latest_updated"] = max(feed_state.get("latest_updated", ""), updated)
+        next_url = page_next(root)
+
+        older_than_cutoff = bool(updated) and updated[:10] < FECHA_MINIMA
+        older_incremental = bool(
+            mode == "incremental" and updated and updated[:10] < state["cycle_since"]
+        )
+        feed_state["done"] = not next_url or older_than_cutoff or older_incremental
+        feed_state["next_url"] = None if feed_state["done"] else next_url
+        budget -= 1
+        save()
+
+        print(
+            f"  entradas vistas: {stats['entries_seen']} · "
+            f"coincidencias: {stats['entries_matching_filters']} · "
+            f"registros únicos nuevos: {stats['unique_records_added']}",
+            flush=True,
+        )
+        if feed_state["done"]:
+            print(f"{name}: feed terminado", flush=True)
+        if budget > 0:
+            time.sleep(0.5)
+
+    failure = "; ".join(failures) if failures else None
 
     cycle_complete = all(state["feeds"][name].get("done") for name in FEEDS)
     if cycle_complete:
