@@ -29,7 +29,8 @@ def main():
         print(f"\n=== {contract} | idExpediente={expediente_id} ===")
         for key in ("numeroExpediente","titulo","tipoContrato","codigosCpv","valorEstimado",
                     "importeLicitacion","fechaPublicacion","fechaLimitePresentacion","estado",
-                    "situacion","lugarEjecucion","provinciasEjecucion","perfilContratante",\n                    "lotes","lotesContrato","lotesContratacion","municipiosEjecucion"):
+                    "situacion","lugarEjecucion","provinciasEjecucion","perfilContratante",
+                    "lotes","lotesContrato","lotesContratacion","municipiosEjecucion"):
             if key in source:
                 print(f"{key} |",json.dumps(source[key],ensure_ascii=False)[:2200])
         print("anuncios_count |",len(source.get("anuncios") or []))
