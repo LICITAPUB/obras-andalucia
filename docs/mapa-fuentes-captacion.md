@@ -155,3 +155,9 @@ Se han contrastado cuatro candidatos del informe con el API de detalle SIREC. Lo
 - `CONTR 2024 0000887491` (201.484.140 €, tipo `OBRA`, estado `RES/Resuelto`, actualización 03/12/2026): 898 documentos.
 
 La muestra confirma que el índice de listado identifica tanto licitaciones en evaluación como adjudicadas y expedientes resueltos que reciben nuevas publicaciones. El importador deberá conservar el estado y la fecha de actualización; no debe descartar automáticamente los expedientes por tener un número de contrato de un año anterior.
+
+### Prueba del importador en copia temporal
+
+`scripts/importar_sirec.py` ya ha superado una prueba real con cuatro expedientes ausentes: importó los cuatro, mapeó sus estados y añadió 996 documentos (40, 14, 898 y 44 respectivamente), con cero errores. La salida se escribió únicamente en `/tmp/obras-sirec-import-test.json`; MAIN y la base del repositorio no se modificaron.
+
+El importador conserva el identificador SIREC, el enlace oficial, la clasificación de obra, el importe total, las provincias de ejecución, el estado, el plazo y la documentación. Se ha añadido también el mapeo de lotes desde el detalle SIREC, que se está validando en la siguiente ejecución.
