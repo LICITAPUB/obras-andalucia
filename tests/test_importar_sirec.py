@@ -43,7 +43,9 @@ class SirecImportTests(unittest.TestCase):
         self.assertEqual(record["provincias_ejecucion"],["Huelva","Jaén"])
         self.assertEqual(len(record["dc"]),1)
     def test_rejects_overwrite_of_source_path(self):
-        self.assertNotEqual(Path("/tmp/a").resolve(),Path("/tmp/b").resolve())
+        with self.assertRaises(ValueError):
+            mod.validate_paths(Path("/tmp/base.json"),Path("/tmp/base.json"))
+        mod.validate_paths(Path("/tmp/base.json"),Path("/tmp/copia.json"))
     def test_existing_keys_normalization(self):
         data={"D":[{"id":"CONTR 2026 0000999001","u":"https://www.juntadeandalucia.es/x?idExpediente=999001"}]}
         report={"missing":[{"idExpediente":"999001","numeroExpediente":"CONTR 2026 0000999001"}]}
