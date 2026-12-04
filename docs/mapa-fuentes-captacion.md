@@ -57,3 +57,7 @@ La propuesta de reparto justo ya está implementada en la copia de trabajo de `s
 En la base consultada (1.860 registros, actualización 04/12/2026) hay 112 expedientes cuyo órgano se clasifica como Junta de Andalucía. De ellos, 74 conservan un enlace de detalle en PLACSP y 38 enlazan directamente con `www.juntadeandalucia.es` (ruta SIREC/Perfil de contratante).
 
 Esto confirma que el motor ya recibe registros procedentes de la plataforma autonómica a través de la sindicación, pero no todos tienen el mismo dominio de detalle. Los 38 enlaces autonómicos deben tratarse como una familia de origen diferenciada para las pruebas de enriquecimiento documental; no se deben descartar ni convertir a enlaces PLACSP por suposición.
+
+## Caso de control positivo
+
+El expediente `4835/2026` de Coín (identificador PLACSP `20716093`, puente sobre el río Pereilas, 3.796.334,26 €) está presente en la base de MAIN. Se usará como control positivo de la auditoría de captación, no como expediente ausente. La ausencia de «Convocatoria mesa de contratación sesión 3» en su lista documental pertenece al problema independiente de refresco documental validado en `fase-1/telemetria-historico`.
