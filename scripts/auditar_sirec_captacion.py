@@ -133,6 +133,7 @@ def audit(data: dict, cutoff: str, page_size: int, max_pages: int) -> dict:
                 break
             page += 1
             raw_count += len(rows)
+            new_page_keys = 0
             for source in rows:
                 sid = str(source.get("idExpediente", "")).strip()
                 number = normalize(source.get("numeroExpediente"))
@@ -141,6 +142,7 @@ def audit(data: dict, cutoff: str, page_size: int, max_pages: int) -> dict:
                     continue
                 if page_key:
                     seen_page_ids.add(page_key)
+                    new_page_keys += 1
                 if not qualifies(source, cutoff):
                     continue
                 eligible_count += 1
@@ -153,9 +155,12 @@ def audit(data: dict, cutoff: str, page_size: int, max_pages: int) -> dict:
                 else:
                     current["matched_provinces"].add(code)
             offset += len(rows)
-            if len(rows) < page_size:
+            if new_page_keys == 0:
+                errors.append(f"{province_name}: página repetida en offset {offset - len(rows)}; paginación no avanza")
                 break
             time.sleep(0.15)
+        if total is not None and offset < total and not any(province_name in error for error in errors):
+            errors.append(f"{province_name}: lectura incompleta ({offset}/{total} filas)")
         raw_by_province[code] = {"province": province_name, "hits_total": total or 0, "rows_read": raw_count}
         eligible_by_province[code] = eligible_count
         pages_by_province[code] = page
@@ -192,7 +197,7 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=Path("audit-output/sirec-captacion.json"))
     parser.add_argument("--since", default="2024-01-01")
     parser.add_argument("--page-size", type=int, default=1000)
-    parser.add_argument("--max-pages-per-province", type=int, default=10)
+    parser.add_argument("--max-pages-per-province", type=int, default=50)
     args = parser.parse_args()
     data = json.loads(args.data.read_text(encoding="utf-8"))
     report = audit(data, args.since, args.page_size, args.max_pages_per_province)
