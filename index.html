@@ -109,6 +109,20 @@
  <p class="placsp-note">No se muestra un porcentaje de avance porque PLACSP no proporciona un total conocido de páginas históricas.</p>
 </section>
 
+<section class="placsp-panel" id="sirecPanel" hidden aria-live="polite">
+ <div class="placsp-head"><div><span class="eyebrow">INGESTA COMPLEMENTARIA</span><h2>Seguimiento de la fuente SIREC</h2><p class="muted" id="sirecDates">Esperando datos de auditoría SIREC</p></div><span class="placsp-state" id="sirecState">Sin datos</span></div>
+ <div class="placsp-feeds">
+  <article class="placsp-feed"><h3>Índice oficial de expedientes de la Junta de Andalucía</h3><div class="placsp-metrics">
+   <div><strong id="sirecRows">—</strong><span>Filas consultadas</span></div>
+   <div><strong id="sirecMatches">—</strong><span>Coincidencias con filtros</span></div>
+   <div><strong id="sirecDetected">—</strong><span>Expedientes detectados</span></div>
+   <div><strong id="sirecExisting">—</strong><span>Ya existentes</span></div>
+   <div><strong id="sirecAdded">—</strong><span>Expedientes agregados</span></div>
+  </div></article>
+ </div>
+ <p class="placsp-note">Contadores independientes de PLACSP: detectados, existentes y agregados se calculan sobre el índice SIREC y no se mezclan con las estadísticas de los feeds Atom.</p>
+</section>
+
 <section class="map-section"><div class="section-head map-title"><div><span class="eyebrow">VISIÓN TERRITORIAL</span><h2>Mapa de oportunidades en Andalucía</h2><p class="muted">Selecciona una provincia para filtrar las licitaciones.</p></div><div class="map-legend-note">Tamaño del marcador = importe · borde discontinuo = ubicación provincial aproximada</div></div>
  <section class="map-card"><svg id="mapSvg" viewBox="0 0 700 416" role="img" aria-label="Mapa esquemático de Andalucía"><rect class="sea" width="700" height="416" rx="8"/><g id="geo"></g><g id="pts"></g><g id="lbl"></g></svg>
 <div class="row" style="margin-top:8px"><span class="m">Colorear por:</span><select id="col"><option value="est">Estado</option><option value="src">Fuente</option></select><span class="m">(pulsa un color para filtrar)</span></div><div class="lg" id="lgd"></div><div class="m" style="padding-top:4px">Tamaño = importe · borde discontinuo = ubicación aproximada a provincia</div></section>
@@ -417,6 +431,22 @@ $("statsModal").onclick=function(ev){if(ev.target===$("statsModal"))closeStats()
 document.addEventListener("keydown",function(ev){if(ev.key==="Escape")closeStats()});
 if(window.claude&&claude.use){claude.use("downloads").then(function(d){if(d){dl=d;$("csv").hidden=false}}).catch(function(){})}
 
+function renderSirecProgress(data){
+ var panel=$("sirecPanel"),p=data&&data.sirec_progress;
+ if(!p){panel.hidden=true;return}
+ panel.hidden=false;
+ var fmt=function(v){return Number(v||0).toLocaleString("es-ES")};
+ var date=function(v){return v?String(v).slice(0,10):"—"};
+ $("sirecRows").textContent=fmt(p.raw_rows);
+ $("sirecMatches").textContent=fmt(p.eligible_rows);
+ $("sirecDetected").textContent=fmt(p.unique_candidates);
+ $("sirecExisting").textContent=fmt(p.already_present);
+ $("sirecAdded").textContent=fmt(p.records_added);
+ $("sirecDates").textContent="Última auditoría: "+date(p.updated_at)+" · corte desde "+date(p.date_cutoff)+" · páginas: "+fmt(p.pages_processed)+" · omitidos: "+fmt(p.records_skipped);
+ $("sirecState").textContent=p.complete?"Captura SIREC completada":"Captura SIREC con incidencias";
+ $("sirecState").className="placsp-state "+(p.complete?"complete":"pending");
+}
+
 function renderPlacspProgress(data){
  var p=data&&data.placsp_progress;
  if(!p)return;
@@ -439,7 +469,7 @@ function renderPlacspProgress(data){
  $("placspState").textContent=p.complete?"Histórico completado":"Descarga en curso";
  $("placspState").className="placsp-state "+(p.complete?"complete":"pending");
 }
-fetch("data/obras.json?v="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){EMB=j;renderPlacspProgress(j);EMB.info=j.info+" · actualizado el "+j.updated+" · fichas técnicas "+(j.fichas_procesadas_total||0)+"/"+j.D.length;D=j.D;mode="real";info=EMB.info;render()}).catch(function(){render()});
+fetch("data/obras.json?v="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){EMB=j;renderPlacspProgress(j);renderSirecProgress(j);EMB.info=j.info+" · actualizado el "+j.updated+" · fichas técnicas "+(j.fichas_procesadas_total||0)+"/"+j.D.length;D=j.D;mode="real";info=EMB.info;render()}).catch(function(){render()});
 </script>
 </body>
 </html>
