@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/auditar_sirec_captacion.py"
       - "tests/test_auditar_sirec_captacion.py"
+      - "scripts/importar_sirec.py"
+      - "tests/test_importar_sirec.py"
       - ".github/workflows/auditar-sirec.yml"
 permissions:
   contents: read
@@ -20,10 +22,32 @@ jobs:
           python-version: "3.12"
       - name: Validar sintaxis y pruebas
         run: |
-          python -m py_compile scripts/auditar_sirec_captacion.py tests/test_auditar_sirec_captacion.py
+          python -m py_compile scripts/auditar_sirec_captacion.py tests/test_auditar_sirec_captacion.py scripts/importar_sirec.py tests/test_importar_sirec.py
           python -m unittest discover -s tests -p "test_auditar_sirec_captacion.py" -v
+          python -m unittest discover -s tests -p "test_importar_sirec.py" -v
       - name: Comparar índice SIREC con base actual sin modificarla
         run: python -u scripts/auditar_sirec_captacion.py --data data/obras.json --out audit-output/sirec-captacion.json --since 2024-01-01 --page-size 1000
+      - name: Crear copia temporal de la base
+        run: cp data/obras.json /tmp/obras-sirec-import-test.json
+      - name: Probar importación controlada de cuatro candidatos verificados
+        run: |
+          python -u scripts/importar_sirec.py --data data/obras.json --report audit-output/sirec-captacion.json --out /tmp/obras-sirec-import-test.json --id 411341 --id 1009408 --id 766165 --id 933329
+      - name: Verificar los cuatro expedientes importados
+        run: |
+          python - <<'PY'
+          import json
+          data=json.load(open("/tmp/obras-sirec-import-test.json",encoding="utf-8"))
+          ids={"411341","1009408","766165","933329"}
+          rows={str(x.get("sirec_id")):x for x in data["D"] if str(x.get("sirec_id")) in ids}
+          assert set(rows)==ids, f"Importados: {sorted(rows)}"
+          assert rows["1009408"]["est"]=="En evaluación"
+          assert rows["933329"]["est"]=="Adjudicada"
+          assert rows["411341"]["est"]=="Resuelta"
+          assert rows["766165"]["docs_refresco_total"]>0
+          assert all(x.get("criteria_version")==2 for x in rows.values())
+          print("OK: 4 expedientes importados, estados mapeados y documentación incorporada")
+          print("Documentos añadidos:",sum(x["docs_refresco_total"] for x in rows.values()))
+          PY
       - name: Publicar informe
         uses: actions/upload-artifact@v4
         with:
