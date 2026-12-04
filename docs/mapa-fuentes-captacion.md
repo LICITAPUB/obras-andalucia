@@ -122,3 +122,5 @@ La búsqueda de listado devuelve publicaciones del día en curso. El siguiente p
 Al aplicar el refrescador a todos los registros con enlace directo SIREC de la base de MAIN, el proceso seleccionó los 30 expedientes activos (6 adjudicados, 17 en evaluación y 7 en plazo), los procesó todos y añadió **705 documentos nuevos**, sin errores. Los 16 registros restantes con enlace SIREC están en estado resuelto y no se refrescan automáticamente con la política actual.
 
 El total de enlaces directos SIREC en la base es 46; 38 están clasificados como órgano Junta de Andalucía y 8 pertenecen a otros perfiles que también publican en esa plataforma. Todo el resultado se escribió en `/tmp/obras-sirec-test.json` dentro del runner, no en la base del repositorio.
+
+En la ficha de control `CONTR 2026 0000310097`, el tipo aparece como `tipoContrato.codigo="OBRA"` y `tipoContrato.codice="3"`; su CPV es `45247212-9` y la provincia de ejecución es `21` (Huelva). Por tanto, para el conector SIREC el código de obra no es `OBR`, sino `OBRA` (con `codice=3` como equivalencia CODICE).
