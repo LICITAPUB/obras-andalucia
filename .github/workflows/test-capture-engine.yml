@@ -1,0 +1,23 @@
+name: Pruebas del planificador de captación
+on:
+  push:
+    branches:
+      - fase-2/auditoria-captacion
+    paths:
+      - "scripts/actualizar.py"
+      - "tests/test_fair_scheduler.py"
+      - ".github/workflows/test-capture-engine.yml"
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validar sintaxis
+        run: python -m py_compile scripts/actualizar.py tests/test_fair_scheduler.py
+      - name: Probar reparto equilibrado de feeds
+        run: python -m unittest discover -s tests -p "test_fair_scheduler.py" -v
