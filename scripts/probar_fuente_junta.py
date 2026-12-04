@@ -36,6 +36,27 @@ class Links(HTMLParser):
             self.current = None
 
 def main():
+    # Consulta inicial del índice de búsqueda, sin filtrar ni escribir datos.
+    list_url = "https://www.juntadeandalucia.es/haciendayadministracionpublica/apl/pdc-front-publico/elastic/sirec_pdc_expedientes/_search?pretty"
+    list_payload = json.dumps({"query": {"match_all": {}}, "size": 5, "sort": [{"fechaPublicacion": {"order": "desc"}}]}).encode("utf-8")
+    list_req = urllib.request.Request(list_url, data=list_payload, headers={
+        "User-Agent": UA, "Accept": "application/json", "Content-Type": "application/json",
+        "Origin": "https://www.juntadeandalucia.es",
+    }, method="POST")
+    try:
+        with urllib.request.urlopen(list_req, timeout=60) as response:
+            list_data = json.loads(response.read(8 * 1024 * 1024).decode("utf-8", "replace"))
+        hits = list_data.get("hits", {}).get("hits", [])
+        print(f"\n=== ÍNDICE DE EXPEDIENTES SIREC: hits={len(hits)} total={list_data.get('hits',{}).get('total')} ===")
+        for hit in hits:
+            source = hit.get("_source", {})
+            print("LIST_ITEM |", json.dumps({k: source.get(k) for k in (
+                "idExpediente", "numeroExpediente", "titulo", "tipoContrato", "codigosCpv",
+                "importeLicitacion", "valorEstimado", "fechaPublicacion", "lugarEjecucion",
+                "provinciasEjecucion", "perfilContratante")}, ensure_ascii=False)[:2200])
+    except Exception as list_exc:
+        print(f"LIST_API_ERROR {type(list_exc).__name__}: {list_exc}")
+
     for expediente, url in URLS.items():
         print(f"\n=== {expediente} ===")
         req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/xhtml+xml,*/*"})
