@@ -116,3 +116,9 @@ La base del repositorio y MAIN no se han modificado. La ejecución de producció
 La consulta `match_all` al índice `sirec_pdc_expedientes` ha respondido con **956.947 documentos** y permite ordenar por `fechaPublicacion`. Los registros devuelven campos de búsqueda útiles: `idExpediente`, `numeroExpediente`, `titulo`, `tipoContrato.codigo`, `codigosCpv`, `importeLicitacion`, `valorEstimado`, `fechaPublicacion`, `lugarEjecucion`, `provinciasEjecucion` y `perfilContratante`.
 
 La búsqueda de listado devuelve publicaciones del día en curso. El siguiente paso es validar los filtros Elasticsearch de tipo de contrato, CPV 45, importe, fecha y provincias para que el conector directo recupere solo candidatos de obras andaluzas sin descargar los casi 957.000 registros.
+
+### Impacto medido sobre la base completa (copia temporal)
+
+Al aplicar el refrescador a todos los registros con enlace directo SIREC de la base de MAIN, el proceso seleccionó los 30 expedientes activos (6 adjudicados, 17 en evaluación y 7 en plazo), los procesó todos y añadió **705 documentos nuevos**, sin errores. Los 16 registros restantes con enlace SIREC están en estado resuelto y no se refrescan automáticamente con la política actual.
+
+El total de enlaces directos SIREC en la base es 46; 38 están clasificados como órgano Junta de Andalucía y 8 pertenecen a otros perfiles que también publican en esa plataforma. Todo el resultado se escribió en `/tmp/obras-sirec-test.json` dentro del runner, no en la base del repositorio.
