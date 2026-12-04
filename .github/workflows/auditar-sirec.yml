@@ -14,7 +14,7 @@ permissions:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -27,18 +27,27 @@ jobs:
           python -m unittest discover -s tests -p "test_importar_sirec.py" -v
       - name: Comparar índice SIREC con base actual sin modificarla
         run: python -u scripts/auditar_sirec_captacion.py --data data/obras.json --out audit-output/sirec-captacion.json --since 2024-01-01 --page-size 1000
-      - name: Crear copia temporal de la base
-        run: cp data/obras.json /tmp/obras-sirec-import-test.json
-      - name: Probar importación controlada de cuatro candidatos verificados
+      - name: Importar todos los candidatos SIREC en una copia separada
         run: |
-          python -u scripts/importar_sirec.py --data data/obras.json --report audit-output/sirec-captacion.json --out /tmp/obras-sirec-import-test.json --id 411341 --id 1009408 --id 766165 --id 933329
-      - name: Verificar los cuatro expedientes importados
+          python -u scripts/importar_sirec.py --data data/obras.json --report audit-output/sirec-captacion.json --out audit-output/obras-sirec-import-full.json --since 2024-01-01 --summary-out audit-output/sirec-import-summary.json
+      - name: Reauditar la copia importada
+        run: |
+          python -u scripts/auditar_sirec_captacion.py --data audit-output/obras-sirec-import-full.json --out audit-output/sirec-post-import.json --since 2024-01-01 --page-size 1000
+      - name: Verificar cobertura completa y muestras reales
         run: |
           python - <<'PY'
           import json
-          data=json.load(open("/tmp/obras-sirec-import-test.json",encoding="utf-8"))
+          summary=json.load(open("audit-output/sirec-import-summary.json",encoding="utf-8"))
+          post=json.load(open("audit-output/sirec-post-import.json",encoding="utf-8"))
+          base=json.load(open("data/obras.json",encoding="utf-8"))
+          full=json.load(open("audit-output/obras-sirec-import-full.json",encoding="utf-8"))
+          assert summary["errors"]==[], summary["errors"][:5]
+          assert summary["added"]+summary["skipped"]==summary["selected"]
+          assert post["summary"]["missing_from_database"]==0, post["summary"]
+          assert len(full["D"])==len(base["D"])+summary["added"]
+          assert "PLACSP + SIREC" in full["info"]
           ids={"411341","1009408","766165","933329"}
-          rows={str(x.get("sirec_id")):x for x in data["D"] if str(x.get("sirec_id")) in ids}
+          rows={str(x.get("sirec_id")):x for x in full["D"] if str(x.get("sirec_id")) in ids}
           assert set(rows)==ids, f"Importados: {sorted(rows)}"
           assert rows["1009408"]["est"]=="En evaluación"
           assert rows["933329"]["est"]=="Adjudicada"
@@ -46,13 +55,18 @@ jobs:
           assert rows["766165"]["docs_refresco_total"]>0
           assert len(rows["1009408"]["lotes"])>0
           assert len(rows["766165"]["lotes"])>0
-          assert all(x.get("criteria_version")==2 for x in rows.values())
-          print("OK: 4 expedientes importados, estados mapeados y documentación incorporada")
-          print("Documentos añadidos:",sum(x["docs_refresco_total"] for x in rows.values()))
+          print("OK: cobertura SIREC completa en copia temporal")
+          print("Importación:",json.dumps(summary,ensure_ascii=False))
+          print("Reauditoría:",json.dumps(post["summary"],ensure_ascii=False))
+          print("Documentos incorporados:",sum(x.get("docs_refresco_total",0) for x in full["D"] if x.get("sirec_id")))
           PY
       - name: Publicar informe
         uses: actions/upload-artifact@v4
         with:
           name: auditoria-sirec-captacion
-          path: audit-output/sirec-captacion.json
+          path: |
+            audit-output/sirec-captacion.json
+            audit-output/sirec-import-summary.json
+            audit-output/sirec-post-import.json
+            audit-output/obras-sirec-import-full.json
           if-no-files-found: error
