@@ -1,0 +1,181 @@
+{
+  "complete": true,
+  "summary": {
+    "unique_candidates": 562,
+    "present_in_database": 42,
+    "missing_from_database": 520,
+    "pages_by_province": {
+      "11": 3,
+      "14": 3,
+      "18": 3,
+      "21": 2,
+      "23": 3,
+      "29": 3,
+      "41": 4,
+      "04": 3
+    },
+    "raw_by_province": {
+      "11": {
+        "province": "Cádiz",
+        "hits_total": 2391,
+        "rows_read": 2391
+      },
+      "14": {
+        "province": "Córdoba",
+        "hits_total": 2045,
+        "rows_read": 2045
+      },
+      "18": {
+        "province": "Granada",
+        "hits_total": 2615,
+        "rows_read": 2615
+      },
+      "21": {
+        "province": "Huelva",
+        "hits_total": 1405,
+        "rows_read": 1405
+      },
+      "23": {
+        "province": "Jaén",
+        "hits_total": 2363,
+        "rows_read": 2363
+      },
+      "29": {
+        "province": "Málaga",
+        "hits_total": 2998,
+        "rows_read": 2998
+      },
+      "41": {
+        "province": "Sevilla",
+        "hits_total": 3147,
+        "rows_read": 3147
+      },
+      "04": {
+        "province": "Almería",
+        "hits_total": 2178,
+        "rows_read": 2178
+      }
+    },
+    "eligible_rows_by_province": {
+      "11": 117,
+      "14": 60,
+      "18": 100,
+      "21": 70,
+      "23": 72,
+      "29": 117,
+      "41": 105,
+      "04": 80
+    },
+    "errors": []
+  },
+  "missing": [
+    {
+      "idExpediente": "411341",
+      "numeroExpediente": "CONTR 2021 0000924573",
+      "titulo": "Obras de Agrupación de Vertidos y EDAR en varios municip. Jaén y Córdoba",
+      "tipoContrato": "OBRA",
+      "tipoContratoCodice": "3",
+      "codigosCpv": [
+        "45252127-4",
+        "45232411-6",
+        "45252100-9",
+        "45232420-2",
+        "45232421-9",
+        "45231300-8"
+      ],
+      "valorEstimado": 22324385.66,
+      "fechaPublicacion": "2026-12-03T14:28:56+0100",
+      "provinciasEjecucion": [
+        "14",
+        "23"
+      ],
+      "perfilContratante": {
+        "codigo": "CAPADR04",
+        "descripcion": "Consejería de Agricultura, Pesca, Agua y Desarrollo Rural. D.G. de Infraestructuras del Agua (En Transición)",
+        "codigoDir3": "A01025812"
+      }
+    },
+    {
+      "idExpediente": "1009408",
+      "numeroExpediente": "CONTR 2026 0000048095",
+      "titulo": "OBRAS DE DEPURACIÓN EN VARIAS PROVINCIAS DE ANDALUCÍA. FASE IV.",
+      "tipoContrato": "OBRA",
+      "tipoContratoCodice": "3",
+      "codigosCpv": [
+        "45232420-2",
+        "45232431-2",
+        "45252127-4",
+        "45232411-6",
+        "45252100-9",
+        "45232421-9",
+        "45231300-8",
+        "45232152-2"
+      ],
+      "valorEstimado": 22191857.61,
+      "fechaPublicacion": "2026-12-03T13:28:50+0100",
+      "provinciasEjecucion": [
+        "04",
+        "18"
+      ],
+      "perfilContratante": {
+        "codigo": "CAPADR04",
+        "descripcion": "Consejería de Agricultura, Pesca, Agua y Desarrollo Rural. D.G. de Infraestructuras del Agua (En Transición)",
+        "codigoDir3": "A01025812"
+      }
+    },
+    {
+      "idExpediente": "766165",
+      "numeroExpediente": "CONTR 2024 0000887491",
+      "titulo": "078/ISE/2024/SC ACUERDO MARCO DE OBRAS",
+      "tipoContrato": "OBRA",
+      "tipoContratoCodice": "3",
+      "codigosCpv": [
+        "45214200-2"
+      ],
+      "valorEstimado": 201484140,
+      "fechaPublicacion": "2026-12-03T12:46:23+0100",
+      "provinciasEjecucion": [
+        "04",
+        "11",
+        "14",
+        "18",
+        "21",
+        "23",
+        "29",
+        "41"
+      ],
+      "perfilContratante": {
+        "codigo": "COED02",
+        "descripcion": "Agencia Pública Andaluza de Educación",
+        "codigoDir3": "A01017496"
+      }
+    },
+    {
+      "idExpediente": "933329",
+      "numeroExpediente": "CONTR 2025 0000563714",
+      "titulo": "TTSSPP REMESA II",
+      "tipoContrato": "OBRA",
+      "tipoContratoCodice": "3",
+      "codigosCpv": [
+        "45262640-9"
+      ],
+      "valorEstimado": 6418068.6,
+      "fechaPublicacion": "2026-11-26T09:59:43+0100",
+      "provinciasEjecucion": [
+        "04",
+        "11",
+        "14",
+        "18",
+        "21",
+        "23",
+        "29",
+        "41"
+      ],
+      "perfilContratante": {
+        "codigo": "CSMAEA04",
+        "descripcion": "Consejería de Sostenibilidad y Medio Ambiente. Dirección General de Política Forestal y Biodiversidad (En Transición)",
+        "codigoDir3": "A01025811"
+      }
+    }
+  ]
+}
