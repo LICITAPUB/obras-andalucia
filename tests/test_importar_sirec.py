@@ -21,6 +21,7 @@ class SirecImportTests(unittest.TestCase):
             "provinciasEjecucion": [{"codigo":"21","nombre":"Huelva"},{"codigo":"23","nombre":"Jaén"}],
             "perfilContratante": {"descripcion":"Consejería de prueba"},
             "documentos": [{"estado":"Activo","descarga":"https://www.juntadeandalucia.es/x/rest/descargar/documento/999","nombre":"Acta.pdf","categoria":"Actas del órgano de asistencia","fechaPublicacion":"2026-12-03"}],
+            "lotes": [{"numeroLote": 2, "titulo": "Lote de prueba", "valorEstimado": 750000, "provinciasEjecucion": [{"codigo":"23","nombre":"Jaén"}], "lugarEjecucion": {"nombre":"Jaén"}}],
         }
     def test_qualifies_valid_detail(self):
         ok,reason=mod.detail_qualifies(self.sample(),"2024-01-01")
@@ -42,6 +43,9 @@ class SirecImportTests(unittest.TestCase):
         self.assertEqual(record["mun"],"Varias provincias")
         self.assertEqual(record["provincias_ejecucion"],["Huelva","Jaén"])
         self.assertEqual(len(record["dc"]),1)
+        self.assertEqual(record["lotes"][0]["id"],"2")
+        self.assertEqual(record["lotes"][0]["imp"],750000.0)
+        self.assertEqual(record["lotes"][0]["prov"],"Jaén")
     def test_rejects_overwrite_of_source_path(self):
         with self.assertRaises(ValueError):
             mod.validate_paths(Path("/tmp/base.json"),Path("/tmp/base.json"))
