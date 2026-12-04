@@ -6,8 +6,6 @@ on:
     paths:
       - "scripts/auditar_sirec_captacion.py"
       - "tests/test_auditar_sirec_captacion.py"
-      - "scripts/importar_sirec.py"
-      - "tests/test_importar_sirec.py"
       - ".github/workflows/auditar-sirec.yml"
 permissions:
   contents: read
@@ -42,6 +40,9 @@ jobs:
           base=json.load(open("data/obras.json",encoding="utf-8"))
           full=json.load(open("audit-output/obras-sirec-import-full.json",encoding="utf-8"))
           assert summary["errors"]==[], summary["errors"][:5]
+          assert full["sirec_progress"]["complete"] is True, full.get("sirec_progress")
+          assert full["sirec_progress"]["records_added"]==summary["added"]
+          assert full["sirec_progress"]["detail_unavailable"]==summary["detail_unavailable"]
           assert summary["added"]+summary["skipped"]==summary["selected"]
           assert post["summary"]["missing_from_database"]==0, post["summary"]
           assert len(full["D"])==len(base["D"])+summary["added"]
@@ -57,6 +58,8 @@ jobs:
           assert len(rows["766165"]["lotes"])>0
           print("OK: cobertura SIREC completa en copia temporal")
           print("Importación:",json.dumps(summary,ensure_ascii=False))
+          print("Fichas sin detalle recuperadas desde el índice:",summary["detail_unavailable"])
+          print("Diferencias de número conservadas como aviso:",summary["detail_number_mismatches"])
           print("Reauditoría:",json.dumps(post["summary"],ensure_ascii=False))
           print("Documentos incorporados:",sum(x.get("docs_refresco_total",0) for x in full["D"] if x.get("sirec_id")))
           PY
