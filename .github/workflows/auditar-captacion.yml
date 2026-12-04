@@ -1,0 +1,43 @@
+name: Auditoría independiente de captación PLACSP
+on:
+  push:
+    branches:
+      - fase-2/auditoria-captacion
+    paths:
+      - "scripts/auditar_captacion.py"
+      - "tests/test_auditar_captacion.py"
+      - ".github/workflows/auditar-captacion.yml"
+  workflow_dispatch:
+    inputs:
+      max_pages_per_feed:
+        description: "Máximo de páginas por feed"
+        required: false
+        default: "1500"
+        type: string
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validar sintaxis
+        run: python -m py_compile scripts/auditar_captacion.py tests/test_auditar_captacion.py
+      - name: Ejecutar pruebas
+        run: python -m unittest discover -s tests -p "test_auditar_captacion.py" -v
+      - name: Comparar feeds con la base sin modificarla
+        env:
+          MAX_PAGES: \${{ inputs.max_pages_per_feed || '1500' }}
+        run: python -u scripts/auditar_captacion.py --max-pages-per-feed "$MAX_PAGES" --out audit-output
+      - name: Publicar informes como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-captacion-placsp
+          path: audit-output/
+          if-no-files-found: warn
+          retention-days: 30
