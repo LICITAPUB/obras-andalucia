@@ -30,6 +30,18 @@ class FairFeedSchedulerTests(unittest.TestCase):
         name, cursor = mod.next_pending_feed(self.names, states, {"perfiles"}, 0)
         self.assertEqual(name, "agregadas")
 
+
+    def test_completed_feed_releases_remaining_budget_to_other(self):
+        states = {"perfiles": {"done": False}, "agregadas": {"done": False}}
+        blocked, cursor, order = set(), 0, []
+        name, cursor = mod.next_pending_feed(self.names, states, blocked, cursor)
+        order.append(name)
+        states[name]["done"] = True
+        for _ in range(4):
+            name, cursor = mod.next_pending_feed(self.names, states, blocked, cursor)
+            order.append(name)
+        self.assertEqual(order, ["perfiles", "agregadas", "agregadas", "agregadas", "agregadas"])
+
     def test_returns_none_when_no_feed_is_available(self):
         states = {"perfiles": {"done": True}, "agregadas": {"done": True}}
         name, cursor = mod.next_pending_feed(self.names, states, set(), 0)
