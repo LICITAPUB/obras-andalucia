@@ -1,0 +1,24 @@
+name: Auditoría de filas documentales PLACSP - Coín
+
+on:
+  push:
+    branches:
+      - fase-1/telemetria-historico
+    paths:
+      - scripts/auditar_filas_documentos_coin.py
+      - .github/workflows/auditar-filas-documentos-coin.yml
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Leer filas documentales oficiales sin modificar el histórico
+        continue-on-error: true
+        run: python -u scripts/auditar_filas_documentos_coin.py
