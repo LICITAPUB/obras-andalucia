@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Sondeo de solo lectura de fichas SIREC para localizar enlaces documentales."""
 import re
+import json
 import urllib.request
 from urllib.parse import urljoin
 from html.parser import HTMLParser
@@ -76,6 +77,34 @@ def main():
                             print(f"JS_CONTEXT[{term}] |", bundle[max(0,pos-700):pos+1500])
                 except Exception as js_exc:
                     print(f"JS_ERROR {type(js_exc).__name__}: {js_exc}")
+            # API pública de detalle descubierta en el bundle Angular.
+            expediente_id = url.split("idExpediente=")[-1]
+            api_url = "https://www.juntadeandalucia.es/haciendayadministracionpublica/apl/pdc-front-publico/elastic/sirec_pdc_expedientes_details/_search?pretty"
+            payload = json.dumps({"query": {"match": {"_id": expediente_id}}}).encode("utf-8")
+            api_req = urllib.request.Request(api_url, data=payload, headers={
+                "User-Agent": UA, "Accept": "application/json", "Content-Type": "application/json",
+                "Origin": "https://www.juntadeandalucia.es", "Referer": final_url,
+            }, method="POST")
+            try:
+                with urllib.request.urlopen(api_req, timeout=60) as api_response:
+                    api_data = json.loads(api_response.read(8 * 1024 * 1024).decode("utf-8", "replace"))
+                hits = api_data.get("hits", {}).get("hits", [])
+                print(f"DETAIL_API hits={len(hits)}")
+                if hits:
+                    source = hits[0].get("_source", {})
+                    print("DETAIL_KEYS |", sorted(source.keys()))
+                    for key in ("numeroExpediente", "tituloExpediente", "tipoContratoNombre", "importeLicitacion",
+                                "valorEstimado", "fechaPublicacion", "fechaLimitePresentacion", "lugarEjecucion",
+                                "presupuesto", "anuncios", "documentos"):
+                        value = source.get(key)
+                        if isinstance(value, list):
+                            print(f"DETAIL_FIELD[{key}] count={len(value)}")
+                            for item in value[:12]:
+                                print(f"DETAIL_ITEM[{key}] |", json.dumps(item, ensure_ascii=False)[:1200])
+                        elif value is not None:
+                            print(f"DETAIL_FIELD[{key}] |", json.dumps(value, ensure_ascii=False)[:1600])
+            except Exception as api_exc:
+                print(f"DETAIL_API_ERROR {type(api_exc).__name__}: {api_exc}")
             if not matches:
                 for term in ("document", "anuncio", "adjunt", "licitacion"):
                     p = html.lower().find(term)
