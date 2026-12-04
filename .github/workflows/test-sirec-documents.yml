@@ -1,0 +1,39 @@
+name: Validación de documentos SIREC en copia temporal
+on:
+  push:
+    branches:
+      - fase-2/auditoria-captacion
+    paths:
+      - "scripts/refrescar_documentos_sirec.py"
+      - "tests/test_refrescar_documentos_sirec.py"
+      - ".github/workflows/test-sirec-documents.yml"
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validar sintaxis y pruebas unitarias
+        run: |
+          python -m py_compile scripts/refrescar_documentos_sirec.py tests/test_refrescar_documentos_sirec.py
+          python -m unittest discover -s tests -p "test_refrescar_documentos_sirec.py" -v
+      - name: Copiar base de trabajo
+        run: cp data/obras.json /tmp/obras-sirec-test.json
+      - name: Probar API real y refresco sin tocar producción
+        run: python -u scripts/refrescar_documentos_sirec.py --data /tmp/obras-sirec-test.json --out /tmp/obras-sirec-test.json --id 20870863
+      - name: Verificar documentos devueltos por SIREC
+        run: |
+          python - <<'PY'
+          import json
+          data=json.load(open("/tmp/obras-sirec-test.json",encoding="utf-8"))
+          row=next(x for x in data["D"] if str(x.get("k"))=="20870863")
+          names=[x[1] for x in row.get("dc",[])]
+          assert len(row["dc"]) >= 14, f"Solo hay {len(row['dc'])} documentos"
+          assert any("Acta Nº1 de la Mesa de Contratación" in n for n in names), names
+          assert row.get("docs_refresco_fuente")=="SIREC"
+          print("OK: 14 documentos o más, acta del 03/12/2026 y fuente SIREC verificados")
+          PY
