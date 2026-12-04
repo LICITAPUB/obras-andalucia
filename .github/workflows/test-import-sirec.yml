@@ -1,0 +1,53 @@
+name: Probar importador SIREC
+on:
+  push:
+    branches:
+      - fase-2/auditoria-captacion
+    paths:
+      - "scripts/importar_sirec.py"
+      - "tests/test_importar_sirec.py"
+      - "tests/fixtures/sirec-audit-sample.json"
+      - ".github/workflows/test-import-sirec.yml"
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Ejecutar pruebas unitarias
+        run: |
+          python -m py_compile scripts/importar_sirec.py tests/test_importar_sirec.py
+          python -m unittest discover -s tests -p "test_importar_sirec.py" -v
+      - name: Probar importación real de cuatro expedientes en copia temporal
+        run: |
+          python -u scripts/importar_sirec.py --data data/obras.json --report tests/fixtures/sirec-audit-sample.json --out /tmp/obras-sirec-sample.json --id 411341 --id 1009408 --id 766165 --id 933329 --summary-out /tmp/sirec-summary.json
+      - name: Verificar contadores, estados, lotes y documentos
+        run: |
+          python - <<'PY'
+          import json
+          base=json.load(open("data/obras.json",encoding="utf-8"))
+          data=json.load(open("/tmp/obras-sirec-sample.json",encoding="utf-8"))
+          summary=json.load(open("/tmp/sirec-summary.json",encoding="utf-8"))
+          p=data["sirec_progress"]
+          ids={"411341","1009408","766165","933329"}
+          rows={str(x.get("sirec_id")):x for x in data["D"] if str(x.get("sirec_id")) in ids}
+          assert summary["selected"]==4 and summary["added"]==4 and summary["skipped"]==0
+          assert summary["errors"]==[] and summary["detail_unavailable"]==0
+          assert len(data["D"])==len(base["D"])+4
+          assert p["unique_candidates"]==562 and p["already_present"]==42
+          assert p["candidates_to_add"]==520 and p["records_added"]==4
+          assert p["records_remaining"]==516 and p["complete"] is False
+          assert set(rows)==ids
+          assert rows["1009408"]["est"]=="En evaluación"
+          assert rows["933329"]["est"]=="Adjudicada"
+          assert rows["411341"]["est"]=="Resuelta"
+          assert rows["766165"]["docs_refresco_total"]>0
+          assert rows["1009408"]["lotes"] and rows["766165"]["lotes"]
+          print("OK: importador, telemetría SIREC y enriquecimiento real")
+          print("Contadores:",json.dumps(p,ensure_ascii=False))
+          PY
