@@ -8,12 +8,6 @@ on:
       - "tests/test_auditar_captacion.py"
       - ".github/workflows/auditar-captacion.yml"
   workflow_dispatch:
-    inputs:
-      max_pages_per_feed:
-        description: "Máximo de páginas por feed"
-        required: false
-        default: "1500"
-        type: string
 permissions:
   contents: read
 jobs:
@@ -30,9 +24,7 @@ jobs:
       - name: Ejecutar pruebas
         run: python -m unittest discover -s tests -p "test_auditar_captacion.py" -v
       - name: Comparar feeds con la base sin modificarla
-        env:
-          MAX_PAGES: \${{ inputs.max_pages_per_feed || '1500' }}
-        run: python -u scripts/auditar_captacion.py --max-pages-per-feed "$MAX_PAGES" --out audit-output
+        run: python -u scripts/auditar_captacion.py --max-pages-per-feed 1500 --out audit-output
       - name: Publicar informes como artefacto
         if: always()
         uses: actions/upload-artifact@v4
