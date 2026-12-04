@@ -169,3 +169,7 @@ La auditoría completa ha leído todas las páginas del índice por provincia: 1
 ### Tratamiento de expedientes con varias provincias
 
 Los registros SIREC con varias provincias se mantienen como un único expediente (sin duplicarlos), pero el filtro provincial y la búsqueda consideran todas las provincias de `provincias_ejecucion`. La ficha y el CSV muestran la relación completa. El gráfico reparte el importe por lotes cuando hay desglose; si no, lo distribuye entre las provincias indicadas. Al seleccionar una provincia, el importe completo del expediente se refleja en esa selección.
+
+### Interpretación de los contadores
+
+Los contadores PLACSP de páginas, entradas vistas, coincidencias y expedientes nuevos son acumulados desde la instrumentación del 18/11/2026; no representan el total histórico de la base ni el número de expedientes de SIREC. La interfaz los etiqueta como acumulados y presenta la captura SIREC en un panel separado con detectados, ya existentes y agregados.
