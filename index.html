@@ -370,7 +370,8 @@ function render(){
   var n=L.filter(function(d){return(cm==="est"?estadoVisible(d):d.src)===k}).length;if(!n&&k==="Anulada")return;
   var s=document.createElement("span");s.innerHTML="<i></i>"+k+" ("+n+")";s.firstChild.style.background=cm==="est"?ESTC[k]:COL[k];
   s.onclick=function(){var el=$(cm==="est"?"est":"src");el.value=(el.value===k?"":k);render()};lg.appendChild(s)});
- var by={};L.forEach(function(d){
+ var by={},selectedProvince=$("prov").value;L.forEach(function(d){
+  if(selectedProvince){by[selectedProvince]=(by[selectedProvince]||0)+(Number(d.imp)||0);return}
   var provinces=Array.isArray(d.provincias_ejecucion)&&d.provincias_ejecucion.length?d.provincias_ejecucion:(d.prov?[d.prov]:[]);
   var lotAmounts={};(d.lotes||[]).forEach(function(l){var p=l.prov,a=Number(l.imp)||0;if(p&&a>0)lotAmounts[p]=(lotAmounts[p]||0)+a});
   var lotTotal=Object.keys(lotAmounts).reduce(function(a,p){return a+lotAmounts[p]},0);
