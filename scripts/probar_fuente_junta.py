@@ -56,20 +56,12 @@ def main():
                 "importeLicitacion", "valorEstimado", "fechaPublicacion", "lugarEjecucion",
                 "provinciasEjecucion", "perfilContratante")}, ensure_ascii=False)[:2200])
         queries = {
-            "tipo_OBR": {"term": {"tipoContrato.codigo": "OBR"}},
-            "cpv_45": {"prefix": {"codigosCpv": "45"}},
-            "obras_andalucia_2024_mas_1m": {"bool": {
-                "filter": [
-                    {"range": {"fechaPublicacion": {"gte": "2024-01-01"}}},
-                    {"range": {"valorEstimado": {"gt": 1000000}}},
-                    {"terms": {"provinciasEjecucion": ["04", "11", "14", "18", "21", "23", "29", "41"]}}
-                ],
-                "should": [
-                    {"term": {"tipoContrato.codigo": "OBR"}},
-                    {"prefix": {"codigosCpv": "45"}}
-                ],
-                "minimum_should_match": 1
-            }}
+            "bool_id_conocido": {"bool": {"must": [{"match": {"_id": "1036598"}}]}},
+            "bool_tipo_OBR": {"bool": {"must": [{"match": {"tipoContrato.codigo": "OBR"}}]}},
+            "bool_cpv_45": {"bool": {"must": [{"match": {"codigosCpv": "45"}}]}},
+            "bool_importe_gt_1m": {"bool": {"filter": [{"range": {"valorEstimado": {"gt": 1000000}}}]}},
+            "bool_fecha_desde_2024": {"bool": {"filter": [{"range": {"fechaPublicacion": {"gte": "2024-01-01"}}}]}},
+            "bool_provincia_29": {"bool": {"must": [{"match": {"provinciasEjecucion": "29"}}]}},
         }
         for label, query in queries.items():
             body = json.dumps({"query": query, "size": 5, "sort": [{"fechaPublicacion": {"order": "desc"}}]}).encode("utf-8")
