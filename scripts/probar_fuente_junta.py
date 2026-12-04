@@ -2,6 +2,7 @@
 """Sondeo de solo lectura de fichas SIREC para localizar enlaces documentales."""
 import re
 import urllib.request
+from urllib.parse import urljoin
 from html.parser import HTMLParser
 
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36"
@@ -56,6 +57,21 @@ def main():
             for src in parser.scripts[:30]:
                 print("SCRIPT |", src)
             print(f"Forms={parser.forms[:15]}")
+            for src in parser.scripts:
+                if "/main." not in src:
+                    continue
+                js_url = urljoin(final_url, src)
+                try:
+                    js_req = urllib.request.Request(js_url, headers={"User-Agent": UA})
+                    with urllib.request.urlopen(js_req, timeout=60) as js_response:
+                        bundle = js_response.read(15 * 1024 * 1024).decode("utf-8", "replace")
+                    strings = re.findall(r"""["']([^"']{3,240})["']""", bundle)
+                    hits = sorted({x for x in strings if re.search(r"api|document|anuncio|licit|expediente|perfil|descargar|publicacion|contrat", x, re.I)})
+                    print(f"JS_BUNDLE bytes={len(bundle)} rutas_candidatas={len(hits)}")
+                    for hit in hits[:180]:
+                        print("JS_ROUTE |", hit[:240])
+                except Exception as js_exc:
+                    print(f"JS_ERROR {type(js_exc).__name__}: {js_exc}")
             if not matches:
                 for term in ("document", "anuncio", "adjunt", "licitacion"):
                     p = html.lower().find(term)
