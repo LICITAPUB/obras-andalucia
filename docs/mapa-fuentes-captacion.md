@@ -61,3 +61,5 @@ Esto confirma que el motor ya recibe registros procedentes de la plataforma auto
 ## Caso de control positivo
 
 El expediente `4835/2026` de Coín (identificador PLACSP `20716093`, puente sobre el río Pereilas, 3.796.334,26 €) está presente en la base de MAIN. Se usará como control positivo de la auditoría de captación, no como expediente ausente. La ausencia de «Convocatoria mesa de contratación sesión 3» en su lista documental pertenece al problema independiente de refresco documental validado en `fase-1/telemetria-historico`.
+
+En esa misma muestra, los 38 registros con enlace directo a la Junta tienen `dc=[]`; 27 figuran en estados `En plazo`, `En evaluación` o `Adjudicada`. Por tanto, además de la cobertura de expedientes, queda pendiente un extractor documental específico para las fichas SIREC/Junta. El refrescador PLACSP actual no debe darse por válido para ese dominio sin una prueba separada.
