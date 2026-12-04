@@ -212,6 +212,9 @@ def import_report(data: dict, report: dict, cutoff: str, ids: set[str], limit: i
             continue
         try:
             source = fetch_detail(sid)
+            detail_number = str(source.get("numeroExpediente") or "")
+            if number and norm(detail_number) != norm(number):
+                raise ValueError(f"numeroExpediente distinto: informe={number!r}, detalle={detail_number!r}")
             ok, reason = detail_qualifies(source, cutoff)
             if not ok:
                 skipped.append({"idExpediente": sid, "numeroExpediente": number, "reason": reason})
