@@ -68,9 +68,17 @@ def main():
             ]}},
             "cpv_exacto": {"bool": {"must": [{"match": {"codigosCpv": "45247212-9"}}]}},
             "cpv_query_string_45": {"bool": {"must": [{"query_string": {"query": "45*", "fields": ["codigosCpv"]}}]}},
-            "cpv_phrase_prefix_45": {"bool": {"must": [{"match_phrase_prefix": {"codigosCpv": "45"}}]}},
             "fecha_antes_2024": {"bool": {"must": [{"range": {"fechaPublicacion": {"lte": "2023-12-31"}}}]}},
         }
+        for code in provinces:
+            queries[f"obras_tipo_cpv_prov_{code}"] = {"bool": {"must": [
+                {"range": {"valorEstimado": {"gt": 1000000}}},
+                {"match": {"provinciasEjecucion": code}},
+                {"bool": {"should": [
+                    {"match": {"tipoContrato.codigo": "OBRA"}},
+                    {"query_string": {"query": "45*", "fields": ["codigosCpv"]}}
+                ], "minimum_should_match": 1}}
+            ]}}
         for label, query in queries.items():
             body = json.dumps({"query": query, "size": 5, "sort": [{"fechaPublicacion": {"order": "desc"}}]}).encode("utf-8")
             req = urllib.request.Request(list_url, data=body, headers={
