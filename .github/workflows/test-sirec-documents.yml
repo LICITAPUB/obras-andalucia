@@ -24,7 +24,7 @@ jobs:
       - name: Copiar base de trabajo
         run: cp data/obras.json /tmp/obras-sirec-test.json
       - name: Probar API real y refresco sin tocar producción
-        run: python -u scripts/refrescar_documentos_sirec.py --data /tmp/obras-sirec-test.json --out /tmp/obras-sirec-test.json --id 20870863
+        run: python -u scripts/refrescar_documentos_sirec.py --data /tmp/obras-sirec-test.json --out /tmp/obras-sirec-test.json --limit 30
       - name: Verificar documentos devueltos por SIREC
         run: |
           python - <<'PY'
@@ -35,5 +35,6 @@ jobs:
           assert len(row["dc"]) >= 14, f"Solo hay {len(row['dc'])} documentos"
           assert any("Acta Nº1 de la Mesa de Contratación" in n for n in names), names
           assert row.get("docs_refresco_fuente")=="SIREC"
-          print("OK: 14 documentos o más, acta del 03/12/2026 y fuente SIREC verificados")
+          refreshed=[x for x in data["D"] if x.get("docs_refresco_fuente")=="SIREC"]
+          print(f"OK: registros SIREC refrescados={len(refreshed)}; documentos en esos registros={sum(len(x.get('dc',[])) for x in refreshed)}")
           PY
