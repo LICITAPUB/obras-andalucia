@@ -63,3 +63,9 @@ Esto confirma que el motor ya recibe registros procedentes de la plataforma auto
 El expediente `4835/2026` de Coín (identificador PLACSP `20716093`, puente sobre el río Pereilas, 3.796.334,26 €) está presente en la base de MAIN. Se usará como control positivo de la auditoría de captación, no como expediente ausente. La ausencia de «Convocatoria mesa de contratación sesión 3» en su lista documental pertenece al problema independiente de refresco documental validado en `fase-1/telemetria-historico`.
 
 En esa misma muestra, los 38 registros con enlace directo a la Junta tienen `dc=[]`; 27 figuran en estados `En plazo`, `En evaluación` o `Adjudicada`. Por tanto, además de la cobertura de expedientes, queda pendiente un extractor documental específico para las fichas SIREC/Junta. El refrescador PLACSP actual no debe darse por válido para ese dominio sin una prueba separada.
+
+## Diagnóstico técnico inicial de fichas SIREC
+
+Se ha probado la consulta HTTP de dos fichas SIREC de la muestra. Ambas responden `HTTP 200` y redirigen desde la ruta antigua `pdc_sirec/.../detalle-licitacion.jsf` a `pdc-front-publico/perfiles-licitaciones/detalle-licitacion?idExpediente=...`. La respuesta HTML contiene unos 79 KB, pero no incluye enlaces de documentos ni formularios en el HTML inicial: la ficha es una aplicación Angular y carga un bundle `main.*.js`.
+
+Conclusión provisional: el extractor documental basado en filas HTML de PLACSP no sirve directamente para estas fichas. El siguiente paso es localizar en el bundle Angular los endpoints JSON/REST que alimentan el detalle y sus documentos; el sondeo automatizado está en marcha.
