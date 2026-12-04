@@ -67,7 +67,8 @@ def fetch_page(query: dict, offset: int, size: int) -> tuple[int, list[dict]]:
         "_source": [
             "idExpediente", "numeroExpediente", "titulo", "tipoContrato",
             "codigosCpv", "valorEstimado", "fechaPublicacion",
-            "provinciasEjecucion", "perfilContratante"
+            "provinciasEjecucion", "perfilContratante", "estado",
+            "fechaLimitePresentacion", "lugarEjecucion"
         ],
     }).encode("utf-8")
     request = urllib.request.Request(API, data=body, headers={
@@ -102,9 +103,13 @@ def candidate_view(source: dict, matched_provinces: set[str]) -> dict:
         "numeroExpediente": str(source.get("numeroExpediente", "")),
         "titulo": source.get("titulo", ""),
         "tipoContrato": tipo.get("codigo", "") if isinstance(tipo, dict) else str(tipo),
+        "tipoContratoCodice": tipo.get("codice", "") if isinstance(tipo, dict) else "",
         "codigosCpv": source_cpvs(source),
         "valorEstimado": amount(source.get("valorEstimado")),
         "fechaPublicacion": source.get("fechaPublicacion", ""),
+        "fechaLimitePresentacion": source.get("fechaLimitePresentacion", ""),
+        "estado": source.get("estado"),
+        "lugarEjecucion": source.get("lugarEjecucion"),
         "provinciasEjecucion": source_provinces(source),
         "provincias_consulta": sorted(matched_provinces),
         "perfilContratante": source.get("perfilContratante"),
