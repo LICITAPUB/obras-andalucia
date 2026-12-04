@@ -142,3 +142,5 @@ En el índice de listado funcionan estas consultas:
 El campo `fechaPublicacion` no está respondiendo al filtro `range` probado, así que la fecha mínima 2024 deberá comprobarse localmente en los resultados hasta identificar el campo indexado correcto. El sondeo siguiente mide la consulta combinada por las ocho provincias y comprobará si el CPV 45 añade expedientes que no tengan tipo `OBRA`.
 
 La consulta combinada de control para Huelva (`tipoContrato.codigo=OBRA`, `valorEstimado>1.000.000`, `provinciasEjecucion=21`) devuelve 1.405 expedientes. Esto demuestra que el índice puede filtrarse de forma suficientemente selectiva para hacer una auditoría directa por provincia sin recorrer sus 956.948 registros completos.
+
+La consulta combinada por provincia devuelve estos totales brutos (antes del corte local de fecha y antes de deduplicar expedientes con varias provincias): Almería 2.178; Cádiz 2.391; Córdoba 2.045; Granada 2.615; Huelva 1.405; Jaén 2.363; Málaga 2.998; Sevilla 3.147. La suma de consultas es 19.142 filas; no equivale a expedientes únicos.
