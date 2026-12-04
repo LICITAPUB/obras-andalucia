@@ -28,9 +28,12 @@ class SirecCaptureAuditTests(unittest.TestCase):
         self.assertIn("CONTR20260000310097".replace("CONTR","CONTR"),numbers)
         self.assertIn("1036598",ids)
     def test_deduplicates_multi_province_candidate(self):
-        source={"idExpediente":1,"numeroExpediente":"X","titulo":"Obra","tipoContrato":{"codigo":"OBRA"},"codigosCpv":[],"valorEstimado":2_000_000,"fechaPublicacion":"2026-01-01","provinciasEjecucion":["14","29"]}
+        source={"idExpediente":1,"numeroExpediente":"X","titulo":"Obra","tipoContrato":{"codigo":"OBRA","codice":"3"},"codigosCpv":[],"valorEstimado":2_000_000,"fechaPublicacion":"2026-01-01","fechaLimitePresentacion":"2026-02-01","estado":{"codigo":"PUB","nombre":"Publicado"},"lugarEjecucion":{"nombre":"Andalucía"},"provinciasEjecucion":["14","29"]}
         view=mod.candidate_view(source,{"14","29"})
         self.assertEqual(view["provincias_consulta"],["14","29"])
         self.assertEqual(view["provinciasEjecucion"],["14","29"])
+        self.assertEqual(view["tipoContratoCodice"],"3")
+        self.assertEqual(view["estado"]["codigo"],"PUB")
+        self.assertEqual(view["fechaLimitePresentacion"],"2026-02-01")
 
 if __name__=="__main__": unittest.main()
