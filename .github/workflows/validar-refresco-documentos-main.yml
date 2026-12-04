@@ -1,0 +1,30 @@
+name: Validar refresco contra datos publicados (solo lectura)
+
+on:
+  push:
+    branches:
+      - fase-1/telemetria-historico
+    paths:
+      - scripts/refrescar_documentos.py
+      - .github/workflows/validar-refresco-documentos-main.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validar-main:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fase-1/telemetria-historico
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Descargar solo para lectura la base actual de MAIN
+        run: |
+          git fetch origin main --depth=1
+          git show FETCH_HEAD:data/obras.json > /tmp/obras-main.json
+      - name: Comprobar qué documentos faltan en la base publicada
+        run: python -u scripts/refrescar_documentos.py --out /tmp/obras-main.json --id 20716093 --dry-run
