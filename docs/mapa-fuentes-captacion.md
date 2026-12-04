@@ -110,3 +110,9 @@ GitHub Actions ha superado las 6 pruebas unitarias y una prueba real de extremo 
 - Errores: 0.
 
 La base del repositorio y MAIN no se han modificado. La ejecución de producción queda pendiente de integración selectiva y aprobación.
+
+### Índice de búsqueda SIREC
+
+La consulta `match_all` al índice `sirec_pdc_expedientes` ha respondido con **956.947 documentos** y permite ordenar por `fechaPublicacion`. Los registros devuelven campos de búsqueda útiles: `idExpediente`, `numeroExpediente`, `titulo`, `tipoContrato.codigo`, `codigosCpv`, `importeLicitacion`, `valorEstimado`, `fechaPublicacion`, `lugarEjecucion`, `provinciasEjecucion` y `perfilContratante`.
+
+La búsqueda de listado devuelve publicaciones del día en curso. El siguiente paso es validar los filtros Elasticsearch de tipo de contrato, CPV 45, importe, fecha y provincias para que el conector directo recupere solo candidatos de obras andaluzas sin descargar los casi 957.000 registros.
