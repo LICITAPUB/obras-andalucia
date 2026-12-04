@@ -56,24 +56,20 @@ def main():
                 "importeLicitacion", "valorEstimado", "fechaPublicacion", "lugarEjecucion",
                 "provinciasEjecucion", "perfilContratante")}, ensure_ascii=False)[:2200])
         provinces = ["04", "11", "14", "18", "21", "23", "29", "41"]
-        province_should = [{"match": {"provinciasEjecucion.codigo": code}} for code in provinces]
         queries = {
             "id_conocido": {"bool": {"must": [{"match": {"_id": "1036598"}}]}},
             "tipo_OBRA": {"bool": {"must": [{"match": {"tipoContrato.codigo": "OBRA"}}]}},
-            "cpv_exacto": {"bool": {"must": [{"match": {"codigosCpv.codigo": "45247212-9"}}]}},
-            "cpv_prefijo_45": {"bool": {"must": [{"prefix": {"codigosCpv.codigo": "45"}}]}},
-            "provincia_21": {"bool": {"must": [{"match": {"provinciasEjecucion.codigo": "21"}}]}},
-            "provincias_andalucia": {"bool": {"should": province_should, "minimum_should_match": 1}},
-            "obras_andalucia": {"bool": {
-                "must": [
-                    {"range": {"valorEstimado": {"gt": 1000000}}},
-                    {"bool": {"should": province_should, "minimum_should_match": 1}},
-                    {"bool": {"should": [
-                        {"match": {"tipoContrato.codigo": "OBRA"}},
-                        {"prefix": {"codigosCpv.codigo": "45"}}
-                    ], "minimum_should_match": 1}}
-                ]
-            }}
+            "importe_gt_1m": {"bool": {"must": [{"range": {"valorEstimado": {"gt": 1000000}}}]}},
+            "provincia_21": {"bool": {"must": [{"match": {"provinciasEjecucion": "21"}}]}},
+            "obras_huelva": {"bool": {"must": [
+                {"match": {"tipoContrato.codigo": "OBRA"}},
+                {"range": {"valorEstimado": {"gt": 1000000}}},
+                {"match": {"provinciasEjecucion": "21"}}
+            ]}},
+            "cpv_exacto": {"bool": {"must": [{"match": {"codigosCpv": "45247212-9"}}]}},
+            "cpv_query_string_45": {"bool": {"must": [{"query_string": {"query": "45*", "fields": ["codigosCpv"]}}]}},
+            "cpv_phrase_prefix_45": {"bool": {"must": [{"match_phrase_prefix": {"codigosCpv": "45"}}]}},
+            "fecha_antes_2024": {"bool": {"must": [{"range": {"fechaPublicacion": {"lte": "2023-12-31"}}}]}},
         }
         for label, query in queries.items():
             body = json.dumps({"query": query, "size": 5, "sort": [{"fechaPublicacion": {"order": "desc"}}]}).encode("utf-8")
