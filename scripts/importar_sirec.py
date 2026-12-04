@@ -317,6 +317,47 @@ def validate_paths(data_path: Path, out_path: Path) -> None:
     if data_path.resolve() == out_path.resolve():
         raise ValueError("--out debe ser distinto de --data para proteger la base original")
 
+def build_sirec_progress(report: dict, result: dict, cutoff: str, imported_at: str) -> dict:
+    summary = report.get("summary", {})
+    raw_by = summary.get("raw_by_province", {})
+    eligible_by = summary.get("eligible_rows_by_province", {})
+    pages_by = summary.get("pages_by_province", {})
+    provinces = {}
+    for code, raw in raw_by.items():
+        name = str(raw.get("province") or PROVINCES.get(str(code), str(code)))
+        provinces[name] = {
+            "rows_read": int(raw.get("rows_read") or 0),
+            "eligible_rows": int(eligible_by.get(code, 0)),
+            "pages": int(pages_by.get(code, 0)),
+        }
+    raw_rows = sum(x["rows_read"] for x in provinces.values())
+    eligible_rows = sum(x["eligible_rows"] for x in provinces.values())
+    pages_processed = sum(x["pages"] for x in provinces.values())
+    candidates_to_add = int(summary.get("missing_from_database") or 0)
+    records_added = int(result.get("added") or 0)
+    records_skipped = int(result.get("skipped") or 0)
+    records_remaining = max(0, candidates_to_add - records_added - records_skipped)
+    full_scope = int(result.get("selected") or 0) == candidates_to_add
+    return {
+        "source": "SIREC",
+        "updated_at": imported_at,
+        "date_cutoff": cutoff,
+        "raw_rows": raw_rows,
+        "eligible_rows": eligible_rows,
+        "pages_processed": pages_processed,
+        "unique_candidates": int(summary.get("unique_candidates") or 0),
+        "already_present": int(summary.get("present_in_database") or 0),
+        "candidates_to_add": candidates_to_add,
+        "records_added": records_added,
+        "records_skipped": records_skipped,
+        "records_remaining": records_remaining,
+        "detail_unavailable": int(result.get("detail_unavailable") or 0),
+        "detail_number_mismatches": int(result.get("detail_number_mismatches") or 0),
+        "errors": len(result.get("errors") or []),
+        "complete": bool(report.get("complete")) and full_scope and not result.get("errors") and records_remaining == 0,
+        "provinces": provinces,
+    }
+
 def import_report(data: dict, report: dict, cutoff: str, ids: set[str], limit: int, imported_at: str) -> dict:
     existing_numbers, existing_sirec = set(), set()
     for row in data.get("D", []):
@@ -375,18 +416,20 @@ def import_report(data: dict, report: dict, cutoff: str, ids: set[str], limit: i
         if index + 1 < len(candidates):
             time.sleep(0.15)
     data["D"].sort(key=lambda x: str(x.get("up") or ""), reverse=True)
+    result = {
+        "selected": len(candidates), "added": len(added), "skipped": len(skipped),
+        "errors": errors, "detail_unavailable": detail_unavailable,
+        "detail_number_mismatches": detail_number_mismatches,
+        "added_records": added, "skipped_records": skipped,
+    }
+    data["sirec_progress"] = build_sirec_progress(report, result, cutoff, imported_at)
     if added:
         data["updated"] = datetime.fromisoformat(imported_at).strftime("%d/%m/%Y")
         data["info"] = (
             f"{len(data['D'])} licitaciones de obra en Andalucía · PLACSP + SIREC · "
             f"criterio total/ejecución aplicado a nuevos registros · desde {cutoff}"
         )
-    return {
-        "selected": len(candidates), "added": len(added), "skipped": len(skipped),
-        "errors": errors, "detail_unavailable": detail_unavailable,
-        "detail_number_mismatches": detail_number_mismatches,
-        "added_records": added, "skipped_records": skipped,
-    }
+    return result
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
