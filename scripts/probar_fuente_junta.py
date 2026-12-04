@@ -56,27 +56,21 @@ def main():
                 "importeLicitacion", "valorEstimado", "fechaPublicacion", "lugarEjecucion",
                 "provinciasEjecucion", "perfilContratante")}, ensure_ascii=False)[:2200])
         provinces = ["04", "11", "14", "18", "21", "23", "29", "41"]
-        province_should = [{"match": {"provinciasEjecucion": code}} for code in provinces]
+        province_should = [{"match": {"provinciasEjecucion.codigo": code}} for code in provinces]
         queries = {
-            "bool_id_conocido": {"bool": {"must": [{"match": {"_id": "1036598"}}]}},
-            "must_tipo_OBRA": {"bool": {"must": [{"match": {"tipoContrato.codigo": "OBRA"}}]}},
-            "must_importe_gt_1m": {"bool": {"must": [{"range": {"valorEstimado": {"gt": 1000000}}}]}},
-            "bool_provincias_andalucia": {"bool": {"should": province_should, "minimum_should_match": 1}},
-            "must_wildcard_cpv45": {"bool": {"must": [{"wildcard": {"codigosCpv": "45*"}}]}},
-            "obras_andalucia_tipo": {"bool": {
-                "must": [
-                    {"match": {"tipoContrato.codigo": "OBRA"}},
-                    {"range": {"valorEstimado": {"gt": 1000000}}},
-                    {"bool": {"should": province_should, "minimum_should_match": 1}}
-                ]
-            }},
-            "obras_andalucia_tipo_o_cpv": {"bool": {
+            "id_conocido": {"bool": {"must": [{"match": {"_id": "1036598"}}]}},
+            "tipo_OBRA": {"bool": {"must": [{"match": {"tipoContrato.codigo": "OBRA"}}]}},
+            "cpv_exacto": {"bool": {"must": [{"match": {"codigosCpv.codigo": "45247212-9"}}]}},
+            "cpv_prefijo_45": {"bool": {"must": [{"prefix": {"codigosCpv.codigo": "45"}}]}},
+            "provincia_21": {"bool": {"must": [{"match": {"provinciasEjecucion.codigo": "21"}}]}},
+            "provincias_andalucia": {"bool": {"should": province_should, "minimum_should_match": 1}},
+            "obras_andalucia": {"bool": {
                 "must": [
                     {"range": {"valorEstimado": {"gt": 1000000}}},
                     {"bool": {"should": province_should, "minimum_should_match": 1}},
                     {"bool": {"should": [
                         {"match": {"tipoContrato.codigo": "OBRA"}},
-                        {"wildcard": {"codigosCpv": "45*"}}
+                        {"prefix": {"codigosCpv.codigo": "45"}}
                     ], "minimum_should_match": 1}}
                 ]
             }}
