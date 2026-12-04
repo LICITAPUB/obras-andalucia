@@ -125,15 +125,87 @@ def map_lots(source: dict, fallback_province: str) -> list[dict]:
         result.append({"id": lot_id, "t": title[:240], "imp": lot_amount, "mun": municipality, "prov": province})
     return result
 
-def map_detail(source: dict, imported_at: str) -> dict:
-    expediente_id = str(source.get("idExpediente") or "")
-    contract_number = str(source.get("numeroExpediente") or f"SIREC-{expediente_id}")
-    title = str(source.get("titulo") or source.get("objetoContrato") or contract_number)
+def candidate_provinces(candidate: dict) -> tuple[list[str], list[str]]:
+    codes = []
+    for value in candidate.get("provinciasEjecucion") or []:
+        code = str(value)
+        if code in PROVINCES and code not in codes:
+            codes.append(code)
+    return codes, [PROVINCES[code] for code in codes]
+
+def candidate_cpvs(candidate: dict) -> list[str]:
+    result = []
+    for value in candidate.get("codigosCpv") or []:
+        code = value.get("codigo", "") if isinstance(value, dict) else value
+        code = re.sub(r"\D", "", str(code or ""))
+        if code and code not in result:
+            result.append(code)
+    return result
+
+def candidate_type(candidate: dict) -> tuple[str, str]:
+    type_code = str(candidate.get("tipoContrato") or "")
+    type_codice = str(candidate.get("tipoContratoCodice") or "")
+    if not type_codice and type_code == "OBRA":
+        type_codice = "3"
+    return type_code, type_codice
+
+def apply_candidate_metadata(record: dict, candidate: dict, imported_at: str) -> dict:
+    codes, names = candidate_provinces(candidate)
+    if names:
+        record["prov"] = names[0]
+        record["provincias_ejecucion"] = names
+        record["provincias_ejecucion_codigos"] = codes
+        locate(record, "")
+        if len(names) > 1:
+            record["mun"] = "Varias provincias"
+            record["ap"] = 1
+    type_code, type_codice = candidate_type(candidate)
+    cpvs = candidate_cpvs(candidate)
+    if candidate.get("numeroExpediente"):
+        record["id"] = str(candidate["numeroExpediente"])
+    if candidate.get("titulo"):
+        record["t"] = str(candidate["titulo"])[:240]
+    if candidate.get("valorEstimado") is not None:
+        record["imp"] = euros(candidate.get("valorEstimado"))
+    if candidate.get("fechaPublicacion"):
+        record["up"] = candidate["fechaPublicacion"]
+    if candidate.get("fechaLimitePresentacion"):
+        record["pl"] = candidate["fechaLimitePresentacion"]
+    record["org"] = profile_name(candidate) or record.get("org", "")
+    record["lugar_ejecucion"] = candidate.get("lugarEjecucion") or record.get("lugar_ejecucion")
+    if cpvs:
+        record["cpv"] = cpvs
+    if type_code:
+        record["tipo_contrato_sirec_codigo"] = type_code
+    if type_codice:
+        record["tipo_contrato_codigo"] = type_codice
+    cpv_work = any(code.startswith("45") for code in (cpvs or record.get("cpv", [])))
+    record["cpv_obra"] = cpv_work
+    confirmed = type_code == "OBRA" or type_codice == "3"
+    record["clasificacion_radar"] = "obra_confirmada" if confirmed else "candidato_cpv"
+    record["motivo_clasificacion"] = "TypeCode=3" if confirmed else "CPV 45"
+    candidate_status, candidate_status_code = status_label(candidate)
+    if not record.get("estado_sirec_codigo"):
+        record["est"] = candidate_status
+        record["estado_sirec_codigo"] = candidate_status_code
+    record["sirec_id"] = str(candidate.get("idExpediente") or record.get("sirec_id") or "")
+    record["sirec_importado_en"] = imported_at
+    record["sirec_metadata_only"] = False
+    record["detail_unavailable"] = False
+    record["detail_error"] = ""
+    return record
+
+def map_detail(source: dict, imported_at: str, candidate: dict | None = None) -> dict:
+    expediente_id = str(source.get("idExpediente") or (candidate or {}).get("idExpediente") or "")
+    contract_number = str(source.get("numeroExpediente") or (candidate or {}).get("numeroExpediente") or f"SIREC-{expediente_id}")
+    title = str(source.get("titulo") or source.get("objetoContrato") or (candidate or {}).get("titulo") or contract_number)
     provinces = detail_provinces(source)
     province_codes = [x[0] for x in provinces]
     province_names = [x[1] for x in provinces]
+    if not province_names and candidate:
+        province_codes, province_names = candidate_provinces(candidate)
     if not province_names:
-        raise ValueError(f"{expediente_id}: sin provincia de ejecución")
+        raise ValueError(f"{expediente_id}: sin provincia de ejecución en índice ni detalle")
     primary_province = province_names[0]
     multi = len(province_names) > 1
     tipo = source.get("tipoContrato") or {}
@@ -172,10 +244,68 @@ def map_detail(source: dict, imported_at: str) -> dict:
         "provincias_ejecucion": province_names,
         "provincias_ejecucion_codigos": province_codes,
         "lugar_ejecucion": source.get("lugarEjecucion"),
-        "docs_refrescados_en": imported_at,
         "docs_refresco_fuente": "SIREC",
         "docs_refresco_total": len(documents),
         "sirec_importado_en": imported_at,
+        "sirec_metadata_only": False,
+        "detail_unavailable": False,
+        "detail_error": "",
+    }
+    locate(record, "")
+    if multi:
+        record["mun"] = "Varias provincias"
+        record["ap"] = 1
+    if candidate:
+        apply_candidate_metadata(record, candidate, imported_at)
+    record["docs_refrescados_en"] = imported_at
+    return record
+
+def map_candidate_fallback(candidate: dict, imported_at: str, detail_error: str) -> dict:
+    expediente_id = str(candidate.get("idExpediente") or "")
+    contract_number = str(candidate.get("numeroExpediente") or f"SIREC-{expediente_id}")
+    title = str(candidate.get("titulo") or contract_number)
+    province_codes, province_names = candidate_provinces(candidate)
+    if not province_names:
+        raise ValueError(f"{expediente_id}: candidato sin provincia de ejecución")
+    primary_province = province_names[0]
+    multi = len(province_names) > 1
+    type_code, type_codice = candidate_type(candidate)
+    cpvs = candidate_cpvs(candidate)
+    cpv_work = any(code.startswith("45") for code in cpvs)
+    status, status_code = status_label(candidate)
+    record = {
+        "k": f"SIREC-{expediente_id}",
+        "id": contract_number,
+        "t": title[:240],
+        "prov": primary_province,
+        "org": profile_name(candidate),
+        "src": "Junta de Andalucía",
+        "tipo_contrato_codigo": type_codice,
+        "cpv": cpvs,
+        "cpv_obra": cpv_work,
+        "clasificacion_radar": "obra_confirmada" if type_code == "OBRA" or type_codice == "3" else "candidato_cpv",
+        "motivo_clasificacion": "TypeCode=3" if type_code == "OBRA" or type_codice == "3" else "CPV 45",
+        "est": status,
+        "imp": euros(candidate.get("valorEstimado")),
+        "lotes": [],
+        "criteria_version": 2,
+        "location_source": "execution",
+        "pl": candidate.get("fechaLimitePresentacion") or "",
+        "u": DETAIL_URL.format(urllib.parse.quote(expediente_id)),
+        "dc": [],
+        "up": candidate.get("fechaPublicacion") or imported_at,
+        "sirec_id": expediente_id,
+        "estado_sirec_codigo": status_code,
+        "tipo_contrato_sirec_codigo": type_code,
+        "provincias_ejecucion": province_names,
+        "provincias_ejecucion_codigos": province_codes,
+        "lugar_ejecucion": candidate.get("lugarEjecucion"),
+        "docs_refresco_fuente": "SIREC",
+        "docs_refresco_total": 0,
+        "sirec_importado_en": imported_at,
+        "sirec_metadata_only": True,
+        "detail_unavailable": True,
+        "detail_error": detail_error,
     }
     locate(record, "")
     if multi:
@@ -204,27 +334,41 @@ def import_report(data: dict, report: dict, cutoff: str, ids: set[str], limit: i
     if limit:
         candidates = candidates[:limit]
     added, skipped, errors = [], [], []
+    detail_unavailable = detail_number_mismatches = 0
     for index, candidate in enumerate(candidates):
         sid = str(candidate.get("idExpediente") or "")
         number = str(candidate.get("numeroExpediente") or "")
         if (sid and sid in existing_sirec) or (number and norm(number) in existing_numbers):
             skipped.append({"idExpediente": sid, "numeroExpediente": number, "reason": "duplicado en base"})
             continue
+        source, detail_error = None, ""
         try:
             source = fetch_detail(sid)
-            detail_number = str(source.get("numeroExpediente") or "")
-            if number and norm(detail_number) != norm(number):
-                raise ValueError(f"numeroExpediente distinto: informe={number!r}, detalle={detail_number!r}")
-            ok, reason = detail_qualifies(source, cutoff)
-            if not ok:
-                skipped.append({"idExpediente": sid, "numeroExpediente": number, "reason": reason})
-                continue
-            record = map_detail(source, imported_at)
+        except Exception as exc:
+            detail_error = f"{type(exc).__name__}: {exc}"
+            detail_unavailable += 1
+            print(f"DETALLE_NO_DISPONIBLE | {sid} | {detail_error}", flush=True)
+        try:
+            if source:
+                detail_number = str(source.get("numeroExpediente") or "")
+                mismatch = bool(number and norm(detail_number) != norm(number))
+                record = map_detail(source, imported_at, candidate)
+                if mismatch:
+                    detail_number_mismatches += 1
+                    record["detail_number_mismatch"] = True
+                    record["detail_number_report"] = number
+                    record["detail_number_detail"] = detail_number
+                    print(f"AVISO_NUMERO | {sid} | índice={number} | detalle={detail_number}", flush=True)
+                else:
+                    record["detail_number_mismatch"] = False
+            else:
+                record = map_candidate_fallback(candidate, imported_at, detail_error)
             data.setdefault("D", []).append(record)
             added.append(record)
             existing_numbers.add(norm(record["id"]))
             existing_sirec.add(sid)
-            print(f"IMPORTADO | {sid} | {record['id']} | {record['est']} | docs={len(record['dc'])}", flush=True)
+            mode = "índice" if record.get("sirec_metadata_only") else "detalle"
+            print(f"IMPORTADO | {sid} | {record['id']} | {record['est']} | docs={len(record['dc'])} | lotes={len(record['lotes'])} | modo={mode}", flush=True)
         except Exception as exc:
             errors.append({"idExpediente": sid, "numeroExpediente": number, "error": f"{type(exc).__name__}: {exc}"})
             print(f"ERROR | {sid} | {exc}", file=sys.stderr, flush=True)
@@ -237,7 +381,12 @@ def import_report(data: dict, report: dict, cutoff: str, ids: set[str], limit: i
             f"{len(data['D'])} licitaciones de obra en Andalucía · PLACSP + SIREC · "
             f"criterio total/ejecución aplicado a nuevos registros · desde {cutoff}"
         )
-    return {"selected": len(candidates), "added": len(added), "skipped": len(skipped), "errors": errors, "added_records": added, "skipped_records": skipped}
+    return {
+        "selected": len(candidates), "added": len(added), "skipped": len(skipped),
+        "errors": errors, "detail_unavailable": detail_unavailable,
+        "detail_number_mismatches": detail_number_mismatches,
+        "added_records": added, "skipped_records": skipped,
+    }
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -262,7 +411,7 @@ def main() -> int:
     result = import_report(data, report, args.since, set(args.id), args.limit, imported_at)
     print(f"RESULTADO | seleccionados={result['selected']} | añadidos={result['added']} | omitidos={result['skipped']} | errores={len(result['errors'])} | dry_run={args.dry_run}")
     if args.summary_out:
-        summary = {key: result[key] for key in ("selected", "added", "skipped", "errors", "skipped_records")}
+        summary = {key: result[key] for key in ("selected", "added", "skipped", "errors", "detail_unavailable", "detail_number_mismatches", "skipped_records")}
         args.summary_out.parent.mkdir(parents=True, exist_ok=True)
         args.summary_out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     if not args.dry_run and result["added"]:
