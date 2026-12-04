@@ -43,3 +43,9 @@ La Junta de Andalucía mantiene una Plataforma de Contratación propia con busca
 - Si hay registros de plataformas externas con enlace de origen que no se puedan enriquecer correctamente.
 - Qué ayuntamientos u órganos concretos publican fuera de los feeds consultados.
 - Si las ausencias son de captura inicial, de actualizaciones posteriores o de datos/documentos de la ficha.
+
+## Riesgo técnico detectado en el planificador actual
+
+En `scripts/actualizar.py`, el presupuesto de páginas por ejecución se comparte entre los feeds, pero se recorren en orden fijo (`perfiles` antes que `agregadas`). Si el primer feed consume las 12 páginas disponibles, el segundo no avanza en esa ejecución. Esto no demuestra por sí solo una pérdida definitiva, pero sí puede retrasar la detección de publicaciones de plataformas agregadas mientras se procesa el primer feed.
+
+La nueva estrategia debe repartir el presupuesto de forma equilibrada entre los feeds pendientes (round-robin), sin borrar ni reiniciar los cursores existentes. La auditoría medirá las ausencias antes de cambiar el capturador.
