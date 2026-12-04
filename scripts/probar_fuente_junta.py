@@ -54,6 +54,41 @@ def main():
                 "idExpediente", "numeroExpediente", "titulo", "tipoContrato", "codigosCpv",
                 "importeLicitacion", "valorEstimado", "fechaPublicacion", "lugarEjecucion",
                 "provinciasEjecucion", "perfilContratante")}, ensure_ascii=False)[:2200])
+        queries = {
+            "tipo_OBR": {"term": {"tipoContrato.codigo": "OBR"}},
+            "cpv_45": {"prefix": {"codigosCpv": "45"}},
+            "obras_andalucia_2024_mas_1m": {"bool": {
+                "filter": [
+                    {"range": {"fechaPublicacion": {"gte": "2024-01-01"}}},
+                    {"range": {"valorEstimado": {"gt": 1000000}}},
+                    {"terms": {"provinciasEjecucion": ["04", "11", "14", "18", "21", "23", "29", "41"]}}
+                ],
+                "should": [
+                    {"term": {"tipoContrato.codigo": "OBR"}},
+                    {"prefix": {"codigosCpv": "45"}}
+                ],
+                "minimum_should_match": 1
+            }}
+        }
+        for label, query in queries.items():
+            body = json.dumps({"query": query, "size": 5, "sort": [{"fechaPublicacion": {"order": "desc"}}]}).encode("utf-8")
+            req = urllib.request.Request(list_url, data=body, headers={
+                "User-Agent": UA, "Accept": "application/json", "Content-Type": "application/json",
+                "Origin": "https://www.juntadeandalucia.es",
+            }, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=60) as response:
+                    result = json.loads(response.read(8 * 1024 * 1024).decode("utf-8", "replace"))
+                total = result.get("hits", {}).get("total")
+                found = result.get("hits", {}).get("hits", [])
+                print(f"QUERY_RESULT[{label}] total={total} returned={len(found)}")
+                for hit in found[:5]:
+                    source = hit.get("_source", {})
+                    print(f"QUERY_ITEM[{label}] |", json.dumps({k: source.get(k) for k in (
+                        "idExpediente", "numeroExpediente", "titulo", "tipoContrato", "codigosCpv",
+                        "valorEstimado", "fechaPublicacion", "provinciasEjecucion")}, ensure_ascii=False)[:1800])
+            except Exception as query_exc:
+                print(f"QUERY_ERROR[{label}] {type(query_exc).__name__}: {query_exc}")
     except Exception as list_exc:
         print(f"LIST_API_ERROR {type(list_exc).__name__}: {list_exc}")
 
