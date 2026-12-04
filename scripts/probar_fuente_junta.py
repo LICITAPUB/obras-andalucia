@@ -65,11 +65,15 @@ def main():
                     js_req = urllib.request.Request(js_url, headers={"User-Agent": UA})
                     with urllib.request.urlopen(js_req, timeout=60) as js_response:
                         bundle = js_response.read(15 * 1024 * 1024).decode("utf-8", "replace")
-                    strings = re.findall(r"""["']([^"']{3,240})["']""", bundle)
-                    hits = sorted({x for x in strings if re.search(r"api|document|anuncio|licit|expediente|perfil|descargar|publicacion|contrat", x, re.I)})
+                    strings = re.findall(r"""["']([^"']{1,240})["']""", bundle)
+                    hits = sorted({x for x in strings if x.startswith("/") and re.search(r"api|document|anuncio|licit|expediente|perfil|descargar|publicacion|contrat", x, re.I)})
                     print(f"JS_BUNDLE bytes={len(bundle)} rutas_candidatas={len(hits)}")
-                    for hit in hits[:180]:
+                    for hit in hits[:220]:
                         print("JS_ROUTE |", hit[:240])
+                    for term in ("P4_entorno", "obtenerDetalleLicitacion", "getDetalleLicitacion", "postRssContratacionPublica", "documento", "descargar"):
+                        positions = [m.start() for m in re.finditer(re.escape(term), bundle, re.I)]
+                        for pos in positions[:3]:
+                            print(f"JS_CONTEXT[{term}] |", bundle[max(0,pos-700):pos+1500])
                 except Exception as js_exc:
                     print(f"JS_ERROR {type(js_exc).__name__}: {js_exc}")
             if not matches:
