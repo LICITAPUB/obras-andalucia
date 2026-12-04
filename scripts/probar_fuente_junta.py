@@ -87,6 +87,12 @@ def main():
                     print(f"QUERY_ITEM[{label}] |", json.dumps({k: source.get(k) for k in (
                         "idExpediente", "numeroExpediente", "titulo", "tipoContrato", "codigosCpv",
                         "valorEstimado", "fechaPublicacion", "provinciasEjecucion")}, ensure_ascii=False)[:1800])
+            except urllib.error.HTTPError as query_exc:
+                try:
+                    detail = query_exc.read(3000).decode("utf-8", "replace")
+                except Exception:
+                    detail = ""
+                print(f"QUERY_ERROR[{label}] HTTP {query_exc.code}: {detail[:3000]}")
             except Exception as query_exc:
                 print(f"QUERY_ERROR[{label}] {type(query_exc).__name__}: {query_exc}")
     except Exception as list_exc:
@@ -127,7 +133,7 @@ def main():
                     print(f"JS_BUNDLE bytes={len(bundle)} rutas_candidatas={len(hits)}")
                     for hit in hits[:220]:
                         print("JS_ROUTE |", hit[:240])
-                    for term in ("P4_entorno", "obtenerDetalleLicitacion", "getDetalleLicitacion", "postRssContratacionPublica", "documento", "descargar"):
+                    for term in ("P4_entorno", "obtenerDetalleLicitacion", "getDetalleLicitacion", "sirec_pdc_expedientes/_search", "getRssContrPub", "postRssContratacionPublica", "getData", "documento", "descargar"):
                         positions = [m.start() for m in re.finditer(re.escape(term), bundle, re.I)]
                         for pos in positions[:3]:
                             print(f"JS_CONTEXT[{term}] |", bundle[max(0,pos-700):pos+1500])
