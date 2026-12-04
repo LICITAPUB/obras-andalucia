@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Sondeo de solo lectura de fichas SIREC para localizar enlaces documentales."""
+import re
+import urllib.request
+from html.parser import HTMLParser
+
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36"
+URLS = {
+    "CONTR 2026 0000310097": "https://www.juntadeandalucia.es/haciendayadministracionpublica/apl/pdc_sirec/perfiles-licitaciones/detalle-licitacion.jsf?idExpediente=1036598",
+    "CONTR 2025 0000568996": "https://www.juntadeandalucia.es/haciendayadministracionpublica/apl/pdc_sirec/perfiles-licitaciones/detalle-licitacion.jsf?idExpediente=935504",
+}
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.scripts = []
+        self.forms = []
+        self.current = None
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag.lower() == "a":
+            self.current = {"href": attrs.get("href", ""), "text": ""}
+            self.links.append(self.current)
+        elif tag.lower() == "script" and attrs.get("src"):
+            self.scripts.append(attrs["src"])
+        elif tag.lower() == "form":
+            self.forms.append({"action": attrs.get("action", ""), "method": attrs.get("method", "")})
+    def handle_data(self, data):
+        if self.current and data.strip():
+            self.current["text"] += " " + " ".join(data.split())
+    def handle_endtag(self, tag):
+        if tag.lower() == "a":
+            self.current = None
+
+def main():
+    for expediente, url in URLS.items():
+        print(f"\n=== {expediente} ===")
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "text/html,application/xhtml+xml,*/*"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as response:
+                raw = response.read(8 * 1024 * 1024)
+                final_url = response.geturl()
+                content_type = response.headers.get("Content-Type", "")
+                status = response.status
+            html = raw.decode("utf-8", "replace")
+            parser = Links()
+            parser.feed(html)
+            print(f"HTTP={status} content_type={content_type} bytes={len(raw)}")
+            print(f"URL final: {final_url}")
+            matches = [x for x in parser.links if re.search(r"document|anuncio|descarg|pdf|adjunt|GetDocumentByIdServlet", x["href"] + " " + x["text"], re.I)]
+            print(f"Enlaces totales={len(parser.links)}; posibles documentales={len(matches)}")
+            for item in matches[:80]:
+                print(f"LINK | {item['text'].strip()[:180]} | {item['href']}")
+            print(f"Scripts={len(parser.scripts)}")
+            for src in parser.scripts[:30]:
+                print("SCRIPT |", src)
+            print(f"Forms={parser.forms[:15]}")
+            if not matches:
+                for term in ("document", "anuncio", "adjunt", "licitacion"):
+                    p = html.lower().find(term)
+                    if p >= 0:
+                        print(f"HTML[{term}] | {html[max(0,p-180):p+420].replace(chr(10),' ')[:600]}")
+        except Exception as exc:
+            print(f"ERROR {type(exc).__name__}: {exc}")
+
+if __name__ == "__main__":
+    main()
