@@ -128,3 +128,15 @@ En la ficha de control `CONTR 2026 0000310097`, el tipo aparece como `tipoContra
 La respuesta de detalle confirma que `codigosCpv` y `provinciasEjecucion` son arrays de objetos, no arrays de texto: los campos consultables son `codigosCpv.codigo` (por ejemplo `45247212-9`) y `provinciasEjecucion.codigo` (por ejemplo `21` para Huelva). Los filtros sobre el nombre del array padre no son válidos; el sondeo se ha ajustado a las rutas de campo anidadas.
 
 Importante: el índice de listado y el índice de detalle no comparten la misma forma de datos. En el listado, `codigosCpv` y `provinciasEjecucion` son arrays de cadenas (`["45247212-9"]`, `["21"]`); en el detalle son arrays de objetos con `codigo` y `nombre`. El filtro `tipoContrato.codigo="OBRA"` funciona y devuelve 32.337 registros. Los filtros de CPV y la combinación exacta de provincia/importe siguen en validación; no se debe copiar la ruta de campos del índice de detalle al índice de listado.
+
+### Filtros SIREC ya verificados
+
+En el índice de listado funcionan estas consultas:
+
+- `match tipoContrato.codigo=OBRA`: 32.337 resultados.
+- `range valorEstimado > 1.000.000`: 613.675 resultados.
+- `match provinciasEjecucion=21`: 69.710 resultados.
+- Combinación de tipo `OBRA`, importe superior a 1 M€ y provincia Huelva (`21`): 1.405 resultados.
+- `query_string codigosCpv:45*`: 32.450 resultados.
+
+El campo `fechaPublicacion` no está respondiendo al filtro `range` probado, así que la fecha mínima 2024 deberá comprobarse localmente en los resultados hasta identificar el campo indexado correcto. El sondeo siguiente mide la consulta combinada por las ocho provincias y comprobará si el CPV 45 añade expedientes que no tengan tipo `OBRA`.
