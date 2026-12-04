@@ -64,6 +64,11 @@ def fetch_page(query: dict, offset: int, size: int) -> tuple[int, list[dict]]:
     body = json.dumps({
         "query": query, "from": offset, "size": size,
         "sort": [{"fechaPublicacion": {"order": "desc"}}],
+        "_source": [
+            "idExpediente", "numeroExpediente", "titulo", "tipoContrato",
+            "codigosCpv", "valorEstimado", "fechaPublicacion",
+            "provinciasEjecucion", "perfilContratante"
+        ],
     }).encode("utf-8")
     request = urllib.request.Request(API, data=body, headers={
         "User-Agent": UA, "Accept": "application/json", "Content-Type": "application/json",
