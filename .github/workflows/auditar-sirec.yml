@@ -1,0 +1,32 @@
+name: Auditoría directa de captación SIREC
+on:
+  push:
+    branches:
+      - fase-2/auditoria-captacion
+    paths:
+      - "scripts/auditar_sirec_captacion.py"
+      - "tests/test_auditar_sirec_captacion.py"
+      - ".github/workflows/auditar-sirec.yml"
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validar sintaxis y pruebas
+        run: |
+          python -m py_compile scripts/auditar_sirec_captacion.py tests/test_auditar_sirec_captacion.py
+          python -m unittest discover -s tests -p "test_auditar_sirec_captacion.py" -v
+      - name: Comparar índice SIREC con base actual sin modificarla
+        run: python -u scripts/auditar_sirec_captacion.py --data data/obras.json --out audit-output/sirec-captacion.json --since 2024-01-01 --page-size 1000
+      - name: Publicar informe
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-sirec-captacion
+          path: audit-output/sirec-captacion.json
+          if-no-files-found: error
