@@ -9,6 +9,7 @@ CANDIDATES = {
     "CONTR 2026 0000048095": "1009408",
     "CONTR 2024 0000887491": "766165",
     "CONTR 2025 0000563714": "933329",
+    "CONTR 2025 0000568996 (referencia con lotes)": "935504",
 }
 
 def main():
@@ -28,7 +29,7 @@ def main():
         print(f"\n=== {contract} | idExpediente={expediente_id} ===")
         for key in ("numeroExpediente","titulo","tipoContrato","codigosCpv","valorEstimado",
                     "importeLicitacion","fechaPublicacion","fechaLimitePresentacion","estado",
-                    "situacion","lugarEjecucion","provinciasEjecucion","perfilContratante"):
+                    "situacion","lugarEjecucion","provinciasEjecucion","perfilContratante",\n                    "lotes","lotesContrato","lotesContratacion","municipiosEjecucion"):
             if key in source:
                 print(f"{key} |",json.dumps(source[key],ensure_ascii=False)[:2200])
         print("anuncios_count |",len(source.get("anuncios") or []))
