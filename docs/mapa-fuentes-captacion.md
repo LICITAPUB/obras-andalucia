@@ -85,3 +85,14 @@ El bundle público `main.c8676842586948c4.js` revela que la ficha no obtiene sus
 - `/feed/rssPublicadasPost`: generación de RSS de publicaciones.
 
 Esto ofrece una vía mucho más sólida que raspar el HTML. Falta validar la respuesta JSON real y localizar en ella los anuncios/documentos y sus enlaces de descarga; el sondeo de solo lectura está comprobando ahora el endpoint de detalle para dos expedientes conocidos.
+
+### Resultado de la consulta real del API
+
+La consulta POST al índice de detalle ha respondido correctamente (`hits=1`) para ambos expedientes de prueba:
+
+- `CONTR 2026 0000310097` (`idExpediente=1036598`, Huelva): 14 documentos. El más reciente es **«Acta Nº1 de la Mesa de Contratación.PDF»**, publicado el 03/12/2026 a las 13:59:14.
+- `CONTR 2025 0000568996` (`idExpediente=935504`, Córdoba): 20 documentos. Entre ellos figura **«Acta de la Mesa de Contratación proponiendo la adjudicación del contrato.PDF»**, publicada el 03/12/2026 a las 14:06:18.
+
+Cada documento trae `id`, `nombre`, `categoria`, `fechaPublicacion`, `estado`, `sha256` y una URL directa `descarga` bajo `pdc_sirec_documentacion/rest/descargar/documento/{id}`. El API también devuelve anuncios y sus PDF bajo `.../descargar/anuncio/{id}`.
+
+Por tanto, el endpoint está verificado en vivo y proporciona los metadatos necesarios para construir un refrescador documental SIREC sin raspar HTML.
