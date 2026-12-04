@@ -44,6 +44,8 @@ jobs:
           assert rows["933329"]["est"]=="Adjudicada"
           assert rows["411341"]["est"]=="Resuelta"
           assert rows["766165"]["docs_refresco_total"]>0
+          assert len(rows["1009408"]["lotes"])>0
+          assert len(rows["766165"]["lotes"])>0
           assert all(x.get("criteria_version")==2 for x in rows.values())
           print("OK: 4 expedientes importados, estados mapeados y documentación incorporada")
           print("Documentos añadidos:",sum(x["docs_refresco_total"] for x in rows.values()))
