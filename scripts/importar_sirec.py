@@ -248,6 +248,7 @@ def main() -> int:
     parser.add_argument("--id", action="append", default=[], help="idExpediente concreto; repetible")
     parser.add_argument("--limit", type=int, default=0, help="Máximo de candidatos; 0 = todos")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--summary-out", type=Path, help="Resumen JSON de añadidos, omitidos y errores")
     args = parser.parse_args()
     try:
         validate_paths(args.data, args.out)
@@ -260,6 +261,10 @@ def main() -> int:
     imported_at = datetime.now().astimezone().isoformat(timespec="seconds")
     result = import_report(data, report, args.since, set(args.id), args.limit, imported_at)
     print(f"RESULTADO | seleccionados={result['selected']} | añadidos={result['added']} | omitidos={result['skipped']} | errores={len(result['errors'])} | dry_run={args.dry_run}")
+    if args.summary_out:
+        summary = {key: result[key] for key in ("selected", "added", "skipped", "errors", "skipped_records")}
+        args.summary_out.parent.mkdir(parents=True, exist_ok=True)
+        args.summary_out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     if not args.dry_run and result["added"]:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         temp = args.out.with_suffix(args.out.suffix + ".tmp")
