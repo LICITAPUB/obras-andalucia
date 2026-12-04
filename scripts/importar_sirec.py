@@ -108,6 +108,23 @@ def profile_name(source: dict) -> str:
         return str(value.get("descripcion") or value.get("nombre") or value.get("denominacion") or "")
     return str(value)
 
+def map_lots(source: dict, fallback_province: str) -> list[dict]:
+    result = []
+    for index, lot in enumerate(source.get("lotes") or [], start=1):
+        province_entries = detail_provinces({"provinciasEjecucion": lot.get("provinciasEjecucion") or []})
+        lot_provinces = [name for _, name in province_entries]
+        location = lot.get("lugarEjecucion") or {}
+        location_name = str(location.get("nombre") or "") if isinstance(location, dict) else str(location)
+        province = lot_provinces[0] if lot_provinces else (location_name if location_name in PROVINCES.values() else fallback_province)
+        if not province:
+            province = fallback_province
+        municipality = "Varias provincias" if len(lot_provinces) > 1 else (location_name if location_name and location_name != "Andalucía" else province)
+        lot_id = str(lot.get("numeroLote") or lot.get("id") or index)
+        title = str(lot.get("titulo") or lot.get("nombre") or "")
+        lot_amount = euros(lot.get("valorEstimado") or lot.get("importeSinIVA") or 0)
+        result.append({"id": lot_id, "t": title[:240], "imp": lot_amount, "mun": municipality, "prov": province})
+    return result
+
 def map_detail(source: dict, imported_at: str) -> dict:
     expediente_id = str(source.get("idExpediente") or "")
     contract_number = str(source.get("numeroExpediente") or f"SIREC-{expediente_id}")
@@ -142,7 +159,7 @@ def map_detail(source: dict, imported_at: str) -> dict:
         "motivo_clasificacion": "TypeCode=3" if type_codice == "3" else "CPV 45",
         "est": status,
         "imp": euros(source.get("valorEstimado")),
-        "lotes": [],
+        "lotes": map_lots(source, primary_province),
         "criteria_version": 2,
         "location_source": "execution",
         "pl": source.get("fechaLimitePresentacion") or "",
