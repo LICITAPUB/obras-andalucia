@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refresco documental SIREC/Junta. Solo escribe en el fichero indicado por --out."""
 from __future__ import annotations
-import argparse, json, re, sys, urllib.parse, urllib.request
+import argparse, json, re, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -133,6 +133,8 @@ def main() -> int:
         except Exception as exc:
             errors += 1
             print(f"ERROR {record.get('k')} | {exc}", file=sys.stderr, flush=True)
+        if processed + errors < len(selected):
+            time.sleep(0.15)
     if not args.dry_run and processed:
         target.parent.mkdir(parents=True, exist_ok=True)
         temp = target.with_suffix(target.suffix + ".tmp")
