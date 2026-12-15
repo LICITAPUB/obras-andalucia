@@ -97,6 +97,18 @@ jobs:
             --max-pages-per-province 50
           python -u scripts/validar_ciclo_sirec.py
 
+      - name: Conservar evidencias de captación e importación SIREC
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-ciclo-sirec
+          path: |
+            audit-output/sirec-captacion.json
+            audit-output/sirec-post-import.json
+            audit-output/resumen-importacion.json
+            audit-output/resumen-validacion-sirec.json
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Aplicar base SIREC validada al ciclo ordinario
         run: |
           cp audit-output/obras-importadas.json data/obras.json
