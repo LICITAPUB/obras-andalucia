@@ -49,8 +49,8 @@ function date(v){if(!v)return "No consta";var d=new Date(v);return Number.isNaN(
 function visibleStatus(d){var e=d.est||"Desconocido",p=String(d.pl||"").slice(0,10),m=p.match(/^(\d{4})-(\d{2})-(\d{2})$/);if(e==="En plazo"&&m){var f=new Date(Number(m[1]),Number(m[2])-1,Number(m[3])),now=new Date(),today=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");if(f.getFullYear()===Number(m[1])&&f.getMonth()===Number(m[2])-1&&f.getDate()===Number(m[3])&&p<today)return "Plazo vencido"}return e}
 function remove(key){delete saved[key];try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}render()}
 function render(){
- var q=$("search").value.trim().toLocaleLowerCase("es"),status=$("statusFilter").value;
- var chosen=data.filter(function(d){return !!saved[d.k]}).filter(function(d){return !status||String(d.estado||"Desconocido")===status}).filter(function(d){return !q||[d.t,d.id,d.org,d.mun,d.prov,d.k].join(" ").toLocaleLowerCase("es").includes(q)});
+ var q=$("search").value.trim().toLocaleLowerCase("es"),status=statusFilter;
+ var chosen=data.filter(function(d){return !!saved[d.k]}).filter(function(d){return !status||visibleStatus(d)===status}).filter(function(d){return !q||[d.t,d.id,d.org,d.mun,d.prov,d.k].join(" ").toLocaleLowerCase("es").includes(q)});
  $("count").textContent=Object.keys(saved).filter(function(k){return saved[k]}).length+" guardadas · "+chosen.length+" visibles";
  var list=$("list");list.innerHTML="";
  if(!chosen.length){
