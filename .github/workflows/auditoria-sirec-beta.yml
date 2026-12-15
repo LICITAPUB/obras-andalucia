@@ -1,5 +1,13 @@
 name: Auditoría SIREC beta (solo lectura)
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/auditar_sirec_captacion.py"
+      - "scripts/importar_sirec.py"
+      - "data/obras.json"
+      - ".github/workflows/auditoria-sirec-beta.yml"
   workflow_dispatch:
     inputs:
       since:
@@ -36,6 +44,18 @@ jobs:
             --since "${{ inputs.since }}" \
             --page-size "${{ inputs.page_size }}" \
             --max-pages-per-province "${{ inputs.max_pages }}"
+      - name: Comprobar el expediente 1036636 en el resultado
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("audit-output/sirec-captacion.json").read_text(encoding="utf-8"))
+          found = [x for x in report.get("missing", []) if str(x.get("idExpediente")) == "1036636"]
+          print("EXPEDIENTE 1036636 | " + ("ELEGIBLE Y AUSENTE DE LA BASE" if found else "NO FIGURA ENTRE LOS AUSENTES ELEGIBLES"))
+          for item in found:
+              print(json.dumps(item, ensure_ascii=False))
+          print("AUDITORÍA COMPLETA:", report.get("complete"))
+          PY
       - name: Simular importación sobre copia temporal
         run: |
           python -u scripts/importar_sirec.py \
