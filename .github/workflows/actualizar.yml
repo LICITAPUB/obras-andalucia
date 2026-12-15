@@ -56,6 +56,69 @@ jobs:
             git push
           fi
 
+      # SIREC forma parte del ciclo ordinario; siempre trabaja sobre una copia
+      # y solo sustituye la base si la auditoría e integridad superan todas las pruebas.
+      - name: Preparar copia aislada para SIREC
+        run: |
+          mkdir -p audit-output
+          cp data/obras.json audit-output/obras-original.json
+
+      - name: Captar SIREC en las ocho provincias
+        timeout-minutes: 90
+        run: |
+          python -u scripts/auditar_sirec_captacion.py \
+            --data audit-output/obras-original.json \
+            --out audit-output/sirec-captacion.json \
+            --since 2026-11-01 \
+            --page-size 1000 \
+            --max-pages-per-province 50
+
+      - name: Importar nuevos expedientes SIREC en copia
+        timeout-minutes: 60
+        run: |
+          python -u scripts/importar_sirec.py \
+            --data audit-output/obras-original.json \
+            --report audit-output/sirec-captacion.json \
+            --out audit-output/obras-importadas.json \
+            --since 2026-11-01 \
+            --summary-out audit-output/resumen-importacion.json
+          if [ ! -f audit-output/obras-importadas.json ]; then
+            cp audit-output/obras-original.json audit-output/obras-importadas.json
+          fi
+
+      - name: Reauditar SIREC y validar histórico, duplicados y detalles
+        timeout-minutes: 90
+        run: |
+          python -u scripts/auditar_sirec_captacion.py \
+            --data audit-output/obras-importadas.json \
+            --out audit-output/sirec-post-import.json \
+            --since 2026-11-01 \
+            --page-size 1000 \
+            --max-pages-per-province 50
+          python -u scripts/validar_ciclo_sirec.py
+
+      - name: Conservar evidencias de captación e importación SIREC
+        uses: actions/upload-artifact@v4
+        with:
+          name: informe-ciclo-sirec
+          path: |
+            audit-output/sirec-captacion.json
+            audit-output/sirec-post-import.json
+            audit-output/resumen-importacion.json
+            audit-output/resumen-validacion-sirec.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Aplicar base SIREC validada al ciclo ordinario
+        run: |
+          cp audit-output/obras-importadas.json data/obras.json
+          git add data/obras.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Integrar captación recurrente SIREC"
+            git pull --rebase origin main
+            git push
+          fi
+
       - name: Comprobar si el ciclo está completo
         id: estado
         run: echo "complete=$(test "$(cat data/placsp_status.txt)" = complete && echo true || echo false)" >> "$GITHUB_OUTPUT"

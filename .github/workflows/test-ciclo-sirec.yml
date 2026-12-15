@@ -1,0 +1,37 @@
+name: Validar integración recurrente SIREC
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/actualizar.yml"
+      - ".github/workflows/test-ciclo-sirec.yml"
+      - "scripts/auditar_sirec_captacion.py"
+      - "scripts/importar_sirec.py"
+      - "scripts/refrescar_documentos_sirec.py"
+      - "scripts/validar_ciclo_sirec.py"
+
+permissions:
+  contents: read
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Comprobar sintaxis Python
+        run: |
+          python -m py_compile \
+            scripts/auditar_sirec_captacion.py \
+            scripts/importar_sirec.py \
+            scripts/refrescar_documentos_sirec.py \
+            scripts/validar_ciclo_sirec.py
+      - name: Comprobar interfaces de ejecución
+        run: |
+          python scripts/auditar_sirec_captacion.py --help
+          python scripts/importar_sirec.py --help
+          python scripts/refrescar_documentos_sirec.py --help
