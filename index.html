@@ -334,7 +334,7 @@ var favoriteNav=document.createElement("button");
 favoriteNav.type="button";favoriteNav.className="favorites-nav";
 favoriteNav.innerHTML='<span class="favorites-nav-star">★</span><span class="favorites-nav-label">Mis licitaciones</span><span class="favorites-nav-count" id="favoritesCount">0</span>';
 favoriteNav.setAttribute("aria-pressed","false");
-favoriteNav.onclick=function(){favoritesOnly=!favoritesOnly;favoriteNav.classList.toggle("active",favoritesOnly);favoriteNav.setAttribute("aria-pressed",String(favoritesOnly));render();var target=document.getElementById("resultsSection");if(target)target.scrollIntoView({behavior:"smooth",block:"start"})};
+favoriteNav.onclick=function(){window.location.href="mis-licitaciones.html"};
 var sideBar=document.querySelector(".sidebar"),sideAnchor=sideBar&&sideBar.querySelector(".side-label");
 if(sideBar)sideBar.insertBefore(favoriteNav,sideAnchor||null);
 function saveFavorites(){try{localStorage.setItem("licitapub_favoritas",JSON.stringify(favoriteIds))}catch(e){}}
@@ -428,7 +428,7 @@ function render(){
   var e=document.createElement("article");e.className="it"+(sel===d.k?" on":"");e.setAttribute("data-id",d.k);
   e.innerHTML='<h3></h3><div class="m"><span class="tg e"></span><span class="tg s"></span><span class="tg c"></span><span class="a"></span></div><div class="m" style="margin-top:5px"><a target="_blank" rel="noopener" class="u">Ver licitación oficial ↗</a></div><div class="lotes-slot"></div><div class="ficha-slot"></div><div class="dc"></div>';
   e.querySelector("h3").textContent=d.t;
-  var fav=document.createElement("button");fav.type="button";fav.className="favorite-toggle"+(favoriteIds[d.k]?" saved":"");fav.textContent=favoriteIds[d.k]?"★":"☆";fav.title=favoriteIds[d.k]?"Quitar de Mis licitaciones":"Guardar en Mis licitaciones";fav.setAttribute("aria-label",fav.title);fav.setAttribute("aria-pressed",String(!!favoriteIds[d.k]));fav.onclick=function(ev){ev.stopPropagation();toggleFavorite(d.k)};e.insertBefore(fav,e.querySelector("h3"));
+  var fav=document.createElement("button");fav.type="button";fav.className="favorite-toggle"+(favoriteIds[d.k]?" saved":"");fav.textContent=favoriteIds[d.k]?"★":"☆";fav.title=favoriteIds[d.k]?"Quitar de Mis licitaciones":"Añadir a Mis licitaciones";fav.setAttribute("aria-label",fav.title);fav.setAttribute("aria-pressed",String(!!favoriteIds[d.k]));fav.onclick=function(ev){ev.stopPropagation();toggleFavorite(d.k)};e.insertBefore(fav,e.querySelector("h3"));
   var te=e.querySelector(".tg.e");var est=estadoVisible(d);te.textContent=est;te.style.background=ESTC[est]||"#7d7d77";var ts=e.querySelector(".tg.s");ts.textContent=d.src;ts.style.background="var(--charcoal)";var tc=e.querySelector(".tg.c");tc.textContent=d.clasificacion_radar==="candidato_cpv"?"Candidato CPV":d.clasificacion_radar==="obra_confirmada"?"Obra confirmada":"Sin clasificar";tc.style.background=d.clasificacion_radar==="candidato_cpv"?"#b7791f":d.clasificacion_radar==="obra_confirmada"?"#34865c":"#77796f";tc.title=d.motivo_clasificacion||"Registro anterior pendiente de clasificación";
   var meta=e.querySelector(".ficha-slot"),fecha=fd(d.pl);
   if(d.pl){var hora=String(d.pl).match(/[T\s](\d{2}:\d{2})(?::\d{2})?/);if(hora)fecha+=" · "+hora[1]}
