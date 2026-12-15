@@ -1,0 +1,65 @@
+name: Refresco documental beta (copia temporal)
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Fecha mínima de publicación"
+        required: true
+        default: "2026-11-01"
+        type: string
+      limit:
+        description: "Expedientes máximos a revisar"
+        required: true
+        default: "40"
+        type: string
+      refresh_days:
+        description: "Días antes de volver a revisar una ficha"
+        required: true
+        default: "7"
+        type: string
+permissions:
+  contents: read
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Preparar copia temporal de la base
+        run: |
+          mkdir -p audit-output
+          cp data/obras.json audit-output/obras-preview.json
+      - name: Refrescar fichas solo en la copia temporal
+        run: |
+          python -u scripts/refrescar_documentos.py \
+            --out audit-output/obras-preview.json \
+            --since "${{ inputs.since }}" \
+            --limit "${{ inputs.limit }}" \
+            --refresh-days "${{ inputs.refresh_days }}"
+      - name: Resumir documentos añadidos sin tocar la base original
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          original = json.loads(Path("data/obras.json").read_text(encoding="utf-8"))
+          preview = json.loads(Path("audit-output/obras-preview.json").read_text(encoding="utf-8"))
+          before = {r.get("k"): {d[1] for d in r.get("dc", []) if len(d) > 1} for r in original.get("D", [])}
+          changes = []
+          for row in preview.get("D", []):
+              added = [d[1] for d in row.get("dc", []) if len(d) > 1 and d[1] not in before.get(row.get("k"), set())]
+              if added:
+                  changes.append({"expediente": row.get("id"), "clave": row.get("k"), "titulo": row.get("t"), "documentos_nuevos": added})
+          Path("audit-output/resumen-documentos.json").write_text(json.dumps({"expedientes_con_nuevos_documentos": len(changes), "documentos_nuevos": sum(len(x["documentos_nuevos"]) for x in changes), "detalle": changes}, ensure_ascii=False, indent=2), encoding="utf-8")
+          print("Expedientes con documentos nuevos:", len(changes))
+          print("Documentos nuevos:", sum(len(x["documentos_nuevos"]) for x in changes))
+          PY
+      - name: Publicar resultados temporales
+        uses: actions/upload-artifact@v4
+        with:
+          name: refresco-documental-beta
+          path: audit-output/
+          if-no-files-found: error
+          retention-days: 30

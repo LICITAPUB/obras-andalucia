@@ -1,0 +1,25 @@
+name: Validar filtros de ejecución multizona
+on:
+  push:
+    branches:
+      - fase-2/auditoria-captacion
+    paths:
+      - "index.html"
+      - "detalle.html"
+      - "scripts/validar_ui_multizona.py"
+      - ".github/workflows/validar-ui-multizona.yml"
+permissions:
+  contents: read
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Comprobar filtros y sintaxis JavaScript
+        run: python scripts/validar_ui_multizona.py

@@ -1,0 +1,54 @@
+name: Auditoría SIREC beta (solo lectura)
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Fecha mínima de publicación"
+        required: true
+        default: "2026-11-01"
+        type: string
+      page_size:
+        description: "Registros por consulta"
+        required: true
+        default: "1000"
+        type: string
+      max_pages:
+        description: "Máximo de páginas por provincia"
+        required: true
+        default: "50"
+        type: string
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Auditar índice SIREC sin modificar la base
+        run: |
+          python -u scripts/auditar_sirec_captacion.py \
+            --data data/obras.json \
+            --out audit-output/sirec-captacion.json \
+            --since "${{ inputs.since }}" \
+            --page-size "${{ inputs.page_size }}" \
+            --max-pages-per-province "${{ inputs.max_pages }}"
+      - name: Simular importación sobre copia temporal
+        run: |
+          python -u scripts/importar_sirec.py \
+            --data data/obras.json \
+            --report audit-output/sirec-captacion.json \
+            --out audit-output/obras-preview.json \
+            --since "${{ inputs.since }}" \
+            --dry-run \
+            --summary-out audit-output/resumen-importacion.json
+      - name: Publicar auditoría y previsualización
+        uses: actions/upload-artifact@v4
+        with:
+          name: auditoria-sirec-beta
+          path: audit-output/
+          if-no-files-found: error
+          retention-days: 30

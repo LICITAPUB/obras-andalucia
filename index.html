@@ -103,10 +103,24 @@
 <section class="placsp-panel" id="placspPanel" aria-live="polite">
  <div class="placsp-head"><div><span class="eyebrow">INGESTA DE DATOS</span><h2>Seguimiento del histórico PLACSP</h2><p class="muted" id="placspMode">Esperando datos de sincronización</p></div><span class="placsp-state" id="placspState">Sin datos</span></div>
  <div class="placsp-feeds">
-  <article class="placsp-feed"><h3>Perfiles de contratante</h3><div class="placsp-metrics"><div><strong id="pPerPages">—</strong><span>Páginas</span></div><div><strong id="pPerSeen">—</strong><span>Entradas vistas</span></div><div><strong id="pPerMatch">—</strong><span>Coincidencias</span></div><div><strong id="pPerUnique">—</strong><span>Expedientes nuevos</span></div></div><p class="placsp-dates" id="pPerDates">Fechas examinadas: pendientes</p></article>
-  <article class="placsp-feed"><h3>Plataformas agregadas</h3><div class="placsp-metrics"><div><strong id="pAgrPages">—</strong><span>Páginas</span></div><div><strong id="pAgrSeen">—</strong><span>Entradas vistas</span></div><div><strong id="pAgrMatch">—</strong><span>Coincidencias</span></div><div><strong id="pAgrUnique">—</strong><span>Expedientes nuevos</span></div></div><p class="placsp-dates" id="pAgrDates">Fechas examinadas: pendientes</p></article>
+  <article class="placsp-feed"><h3>Perfiles de contratante</h3><div class="placsp-metrics"><div><strong id="pPerPages">—</strong><span>Páginas</span></div><div><strong id="pPerSeen">—</strong><span>Entradas vistas (acumuladas)</span></div><div><strong id="pPerMatch">—</strong><span>Coincidencias (acumuladas)</span></div><div><strong id="pPerUnique">—</strong><span>Expedientes nuevos (acumulados)</span></div></div><p class="placsp-dates" id="pPerDates">Fechas examinadas: pendientes</p></article>
+  <article class="placsp-feed"><h3>Plataformas agregadas</h3><div class="placsp-metrics"><div><strong id="pAgrPages">—</strong><span>Páginas</span></div><div><strong id="pAgrSeen">—</strong><span>Entradas vistas (acumuladas)</span></div><div><strong id="pAgrMatch">—</strong><span>Coincidencias (acumuladas)</span></div><div><strong id="pAgrUnique">—</strong><span>Expedientes nuevos (acumulados)</span></div></div><p class="placsp-dates" id="pAgrDates">Fechas examinadas: pendientes</p></article>
  </div>
  <p class="placsp-note">No se muestra un porcentaje de avance porque PLACSP no proporciona un total conocido de páginas históricas.</p>
+</section>
+
+<section class="placsp-panel" id="sirecPanel" hidden aria-live="polite">
+ <div class="placsp-head"><div><span class="eyebrow">INGESTA COMPLEMENTARIA</span><h2>Seguimiento de la fuente SIREC</h2><p class="muted" id="sirecDates">Esperando datos de auditoría SIREC</p></div><span class="placsp-state" id="sirecState">Sin datos</span></div>
+ <div class="placsp-feeds">
+  <article class="placsp-feed"><h3>Índice oficial de expedientes de la Junta de Andalucía</h3><div class="placsp-metrics">
+   <div><strong id="sirecRows">—</strong><span>Filas consultadas</span></div>
+   <div><strong id="sirecMatches">—</strong><span>Coincidencias con filtros</span></div>
+   <div><strong id="sirecDetected">—</strong><span>Expedientes detectados</span></div>
+   <div><strong id="sirecExisting">—</strong><span>Ya existentes</span></div>
+   <div><strong id="sirecAdded">—</strong><span>Expedientes agregados</span></div>
+  </div></article>
+ </div>
+ <p class="placsp-note">Contadores independientes de PLACSP: detectados, existentes y agregados se calculan sobre el índice SIREC y no se mezclan con las estadísticas de los feeds Atom.</p>
 </section>
 
 <section class="map-section"><div class="section-head map-title"><div><span class="eyebrow">VISIÓN TERRITORIAL</span><h2>Mapa de oportunidades en Andalucía</h2><p class="muted">Selecciona una provincia para filtrar las licitaciones.</p></div><div class="map-legend-note">Tamaño del marcador = importe · borde discontinuo = ubicación provincial aproximada</div></div>
@@ -335,7 +349,7 @@ function filt(){
  var q=nm($("q").value),p=$("prov").value,s=$("src").value,e=$("est").value,k=$("clas").value,r=$("imp").value,orden=$("orden").value;
  return D.filter(function(d){
   var importe=Number(d.imp)||0,okImporte=r==="all"||(r==="1-2"&&importe>=1000000&&importe<2000000)||(r==="2-3"&&importe>=2000000&&importe<3000000)||(r==="3-4"&&importe>=3000000&&importe<4000000)||(r==="4-5"&&importe>=4000000&&importe<=5000000)||(r==="5+"&&importe>5000000);
-  return (!p||d.prov===p)&&(!s||d.src===s)&&(!e||estadoVisible(d)===e)&&(!k||(k==="sin_clasificar"?!d.clasificacion_radar:d.clasificacion_radar===k))&&okImporte&&(!q||nm(d.t+" "+d.mun+" "+d.org+" "+d.id+" "+(d.cpv||[]).join(" ")+" "+(d.clasificacion_radar||"")+" "+JSON.stringify(d.lotes||[])+" "+(d.ficha?JSON.stringify(d.ficha):"")).indexOf(q)>=0);
+  return (!p||(d.prov===p||(Array.isArray(d.provincias_ejecucion)&&d.provincias_ejecucion.indexOf(p)>=0)))&&(!s||d.src===s)&&(!e||estadoVisible(d)===e)&&(!k||(k==="sin_clasificar"?!d.clasificacion_radar:d.clasificacion_radar===k))&&okImporte&&(!q||nm(d.t+" "+d.mun+" "+d.prov+" "+(d.provincias_ejecucion||[]).join(" ")+" "+d.org+" "+d.id+" "+(d.cpv||[]).join(" ")+" "+(d.clasificacion_radar||"")+" "+JSON.stringify(d.lotes||[])+" "+(d.ficha?JSON.stringify(d.ficha):"")).indexOf(q)>=0);
  }).sort(function(a,b){
   if(orden==="importe-desc")return (Number(b.imp)||0)-(Number(a.imp)||0);
   if(orden==="importe-asc")return (Number(a.imp)||0)-(Number(b.imp)||0);
@@ -370,7 +384,14 @@ function render(){
   var n=L.filter(function(d){return(cm==="est"?estadoVisible(d):d.src)===k}).length;if(!n&&k==="Anulada")return;
   var s=document.createElement("span");s.innerHTML="<i></i>"+k+" ("+n+")";s.firstChild.style.background=cm==="est"?ESTC[k]:COL[k];
   s.onclick=function(){var el=$(cm==="est"?"est":"src");el.value=(el.value===k?"":k);render()};lg.appendChild(s)});
- var by={};L.forEach(function(d){by[d.prov]=(by[d.prov]||0)+d.imp});
+ var by={},selectedProvince=$("prov").value;L.forEach(function(d){
+  if(selectedProvince){by[selectedProvince]=(by[selectedProvince]||0)+(Number(d.imp)||0);return}
+  var provinces=Array.isArray(d.provincias_ejecucion)&&d.provincias_ejecucion.length?d.provincias_ejecucion:(d.prov?[d.prov]:[]);
+  var lotAmounts={};(d.lotes||[]).forEach(function(l){var p=l.prov,a=Number(l.imp)||0;if(p&&a>0)lotAmounts[p]=(lotAmounts[p]||0)+a});
+  var lotTotal=Object.keys(lotAmounts).reduce(function(a,p){return a+lotAmounts[p]},0);
+  if(lotTotal>0){var factor=(Number(d.imp)||0)/lotTotal;Object.keys(lotAmounts).forEach(function(p){by[p]=(by[p]||0)+lotAmounts[p]*factor})}
+  else if(provinces.length){var share=(Number(d.imp)||0)/provinces.length;provinces.forEach(function(p){by[p]=(by[p]||0)+share})}
+ });
  var mx=Math.max.apply(null,Object.keys(by).map(function(k){return by[k]}).concat([1]));
  $("bars").innerHTML="";
  Object.keys(NU).map(function(k){return NU[k]}).sort(function(a,b){return(by[b]||0)-(by[a]||0)}).forEach(function(p){
@@ -385,7 +406,7 @@ function render(){
   e.querySelector("h3").textContent=d.t;var te=e.querySelector(".tg.e");var est=estadoVisible(d);te.textContent=est;te.style.background=ESTC[est]||"#7d7d77";var ts=e.querySelector(".tg.s");ts.textContent=d.src;ts.style.background="var(--charcoal)";var tc=e.querySelector(".tg.c");tc.textContent=d.clasificacion_radar==="candidato_cpv"?"Candidato CPV":d.clasificacion_radar==="obra_confirmada"?"Obra confirmada":"Sin clasificar";tc.style.background=d.clasificacion_radar==="candidato_cpv"?"#b7791f":d.clasificacion_radar==="obra_confirmada"?"#34865c":"#77796f";tc.title=d.motivo_clasificacion||"Registro anterior pendiente de clasificación";
   var meta=e.querySelector(".ficha-slot"),fecha=fd(d.pl);
   if(d.pl){var hora=String(d.pl).match(/[T\s](\d{2}:\d{2})(?::\d{2})?/);if(hora)fecha+=" · "+hora[1]}
-  var datos=[["Expediente",d.id||"No consta"],["Órgano de contratación",d.org||"No consta"],["Ubicación registrada / provincia",(d.mun||"")+(d.prov?" · "+d.prov:"")||"No consta"],["Importe registrado (criterio anterior)",Number(d.imp||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"],["Fecha límite de presentación",fecha],["Identificador",d.k||"No consta"]];
+  var datos=[["Expediente",d.id||"No consta"],["Órgano de contratación",d.org||"No consta"],["Ubicación de ejecución",Array.isArray(d.provincias_ejecucion)&&d.provincias_ejecucion.length>1?("Varias provincias: "+d.provincias_ejecucion.join(", ")):((d.mun||"")+(d.prov?" · "+d.prov:"")||"No consta")],["Importe registrado (criterio anterior)",Number(d.imp||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"],["Fecha límite de presentación",fecha],["Identificador",d.k||"No consta"]];
   var grid=node("div","card-meta");
   datos.forEach(function(a){var c=node("div","meta-cell"),label=node("label","",a[0]),value=node("strong","",a[1]);c.appendChild(label);c.appendChild(value);grid.appendChild(c)});
   meta.replaceWith(grid);
@@ -398,8 +419,8 @@ function render(){
 
 /* ---- exportación ---- */
 $("csv").onclick=async function(){
- var h=["Expediente","Título","Municipio registrado","Provincia","Origen de ubicación","Órgano contratante","Fuente","Estado","Clasificación Radar","Tipo contrato PLACSP","CPV","Motivo clasificación","Importe registrado (€)","Criterio económico aplicado","Plazo","Enlace","Lotes (n.º · nombre · importe · municipio/provincia de ejecución)","Descripción del procedimiento","Clasificación empresarial","Documentación técnica por juicio de valor","Sobres y contenido","Duración","Procedimiento","Tramitación","CPV","Garantía definitiva","Regulación armonizada","Financiación","Criterios de adjudicación","Condiciones especiales","Estado del análisis","Estado publicado antes de retirada","Fecha de retirada del feed","Tipo de retirada"],q=function(v){return'"'+String(v==null?"":v).replace(/"/g,'""')+'"'};
- var rows=[h.map(q).join(";")].concat(filt().map(function(d){var f=fichaDe(d)||{};return[d.id,d.t,d.mun,d.prov,d.location_source==="execution"?"Lugar real de ejecución":"Ubicación de datos previos",d.org,d.src,estadoVisible(d),d.clasificacion_radar||"Sin clasificar",d.tipo_contrato_codigo||"", (d.cpv||[]).join(" | "),d.motivo_clasificacion||"",d.imp,d.criteria_version===2?"Valor estimado total del expediente":"Criterio anterior (importe sin IVA)",fd(d.pl),d.u,(d.lotes||[]).map(function(l){return [l.id,l.t,l.imp,l.mun,l.prov].filter(function(v){return v!==undefined&&v!==null&&v!==""}).join(" · ")}).join(" | "),f.descripcion,f.clasificacion,f.documentacion_tecnica_juicio_valor||(((f.criterios||[]).join(" ").match(/criterios evaluables mediante un juicio de valor/i))?"Sí":""),(f.sobres||[]).map(function(s){return [s.nombre,s.tipo,s.descripcion].filter(Boolean).join(" · ")}).join(" | "),f.duracion,f.procedimiento,f.tramitacion,(f.cpv||[]).join(" | "),f.garantia,f.sara,f.financiacion,(f.criterios||[]).join(" | "),(f.condiciones||[]).join(" | "),f.estado_analisis,d.estado_publicado||"",d.tombstone&&d.tombstone.when||"",d.tombstone&&d.tombstone.tipo||""].map(q).join(";")}));
+ var h=["Expediente","Título","Municipio registrado","Provincia","Provincias de ejecución","Origen de ubicación","Órgano contratante","Fuente","Estado","Clasificación Radar","Tipo contrato PLACSP","CPV","Motivo clasificación","Importe registrado (€)","Criterio económico aplicado","Plazo","Enlace","Lotes (n.º · nombre · importe · municipio/provincia de ejecución)","Descripción del procedimiento","Clasificación empresarial","Documentación técnica por juicio de valor","Sobres y contenido","Duración","Procedimiento","Tramitación","CPV","Garantía definitiva","Regulación armonizada","Financiación","Criterios de adjudicación","Condiciones especiales","Estado del análisis","Estado publicado antes de retirada","Fecha de retirada del feed","Tipo de retirada"],q=function(v){return'"'+String(v==null?"":v).replace(/"/g,'""')+'"'};
+ var rows=[h.map(q).join(";")].concat(filt().map(function(d){var f=fichaDe(d)||{};return[d.id,d.t,d.mun,d.prov,(d.provincias_ejecucion||[]).join(" | ")||d.prov,d.location_source==="execution"?"Lugar real de ejecución":"Ubicación de datos previos",d.org,d.src,estadoVisible(d),d.clasificacion_radar||"Sin clasificar",d.tipo_contrato_codigo||"", (d.cpv||[]).join(" | "),d.motivo_clasificacion||"",d.imp,d.criteria_version===2?"Valor estimado total del expediente":"Criterio anterior (importe sin IVA)",fd(d.pl),d.u,(d.lotes||[]).map(function(l){return [l.id,l.t,l.imp,l.mun,l.prov].filter(function(v){return v!==undefined&&v!==null&&v!==""}).join(" · ")}).join(" | "),f.descripcion,f.clasificacion,f.documentacion_tecnica_juicio_valor||(((f.criterios||[]).join(" ").match(/criterios evaluables mediante un juicio de valor/i))?"Sí":""),(f.sobres||[]).map(function(s){return [s.nombre,s.tipo,s.descripcion].filter(Boolean).join(" · ")}).join(" | "),f.duracion,f.procedimiento,f.tramitacion,(f.cpv||[]).join(" | "),f.garantia,f.sara,f.financiacion,(f.criterios||[]).join(" | "),(f.condiciones||[]).join(" | "),f.estado_analisis,d.estado_publicado||"",d.tombstone&&d.tombstone.when||"",d.tombstone&&d.tombstone.tipo||""].map(q).join(";")}));
  try{var tx2="\ufeff"+rows.join("\r\n");if(dl){await dl.save({filename:"obras-andalucia.csv",data:tx2})}else{var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([tx2],{type:"text/csv;charset=utf-8"}));a.download="obras-andalucia.csv";a.click()}}catch(e){}
 };
 
@@ -409,6 +430,22 @@ $("closeStats").onclick=closeStats;
 $("statsModal").onclick=function(ev){if(ev.target===$("statsModal"))closeStats()};
 document.addEventListener("keydown",function(ev){if(ev.key==="Escape")closeStats()});
 if(window.claude&&claude.use){claude.use("downloads").then(function(d){if(d){dl=d;$("csv").hidden=false}}).catch(function(){})}
+
+function renderSirecProgress(data){
+ var panel=$("sirecPanel"),p=data&&data.sirec_progress;
+ if(!p){panel.hidden=true;return}
+ panel.hidden=false;
+ var fmt=function(v){return Number(v||0).toLocaleString("es-ES")};
+ var date=function(v){return v?String(v).slice(0,10):"—"};
+ $("sirecRows").textContent=fmt(p.raw_rows);
+ $("sirecMatches").textContent=fmt(p.eligible_rows);
+ $("sirecDetected").textContent=fmt(p.unique_candidates);
+ $("sirecExisting").textContent=fmt(p.already_present);
+ $("sirecAdded").textContent=fmt(p.records_added);
+ $("sirecDates").textContent="Última auditoría: "+date(p.updated_at)+" · corte desde "+date(p.date_cutoff)+" · páginas: "+fmt(p.pages_processed)+" · omitidos: "+fmt(p.records_skipped)+" · fichas sin detalle: "+fmt(p.detail_unavailable)+" · diferencias de número: "+fmt(p.detail_number_mismatches);
+ $("sirecState").textContent=p.complete?"Captura SIREC completada":"Captura SIREC con incidencias";
+ $("sirecState").className="placsp-state "+(p.complete?"complete":"pending");
+}
 
 function renderPlacspProgress(data){
  var p=data&&data.placsp_progress;
@@ -432,7 +469,7 @@ function renderPlacspProgress(data){
  $("placspState").textContent=p.complete?"Histórico completado":"Descarga en curso";
  $("placspState").className="placsp-state "+(p.complete?"complete":"pending");
 }
-fetch("data/obras.json?v="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){EMB=j;renderPlacspProgress(j);EMB.info=j.info+" · actualizado el "+j.updated+" · fichas técnicas "+(j.fichas_procesadas_total||0)+"/"+j.D.length;D=j.D;mode="real";info=EMB.info;render()}).catch(function(){render()});
+fetch("data/obras.json?v="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){EMB=j;renderPlacspProgress(j);renderSirecProgress(j);EMB.info=j.info+" · actualizado el "+j.updated+" · fichas técnicas "+(j.fichas_procesadas_total||0)+"/"+j.D.length;D=j.D;mode="real";info=EMB.info;render()}).catch(function(){render()});
 </script>
 </body>
 </html>
