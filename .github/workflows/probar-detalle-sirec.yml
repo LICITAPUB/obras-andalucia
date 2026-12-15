@@ -1,0 +1,20 @@
+name: Validar candidatos ausentes SIREC
+on:
+  push:
+    branches:
+      - fase-2/auditoria-captacion
+    paths:
+      - "scripts/probar_detalle_sirec_candidatos.py"
+      - ".github/workflows/probar-detalle-sirec.yml"
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Consultar fichas oficiales de candidatos
+        run: python -u scripts/probar_detalle_sirec_candidatos.py
