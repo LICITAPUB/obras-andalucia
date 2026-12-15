@@ -35,6 +35,12 @@ class DocumentRefreshTests(unittest.TestCase):
         self.assertEqual(len(record["dc"]), 2)
         self.assertEqual(record["dc"][-1][1], "Convocatoria mesa de contratación sesión 3")
 
+
+    def test_publication_cutoff_excludes_old_records(self):
+        self.assertTrue(mod.published_since({"up": "2026-11-01T10:00:00Z"}, "2026-11-01"))
+        self.assertFalse(mod.published_since({"up": "2026-10-31T23:59:59Z"}, "2026-11-01"))
+        self.assertFalse(mod.published_since({}, "2026-11-01"))
+
     def test_name_normalization_ignores_accents_and_case(self):
         self.assertEqual(mod.normalize("Convocatoria MESA"), mod.normalize("convocatoria mesa"))
 
