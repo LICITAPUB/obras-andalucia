@@ -1,0 +1,132 @@
+name: Integración controlada de datos beta (sin publicar)
+on:
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Fecha mínima de publicación"
+        required: true
+        default: "2026-11-01"
+        type: string
+      placsp_limit:
+        description: "Máximo de fichas PLACSP a refrescar"
+        required: true
+        default: "500"
+        type: string
+permissions:
+  contents: read
+jobs:
+  integration-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Preparar copia temporal y auditar SIREC
+        run: |
+          mkdir -p audit-output
+          cp data/obras.json audit-output/obras-preview.json
+          python -u scripts/auditar_sirec_captacion.py \
+            --data data/obras.json \
+            --out audit-output/sirec-captacion.json \
+            --since "${{ inputs.since || '2026-11-01' }}" \
+            --page-size 1000 \
+            --max-pages-per-province 50
+      - name: Refrescar documentos PLACSP desde el corte
+        run: |
+          python -u scripts/refrescar_documentos.py \
+            --out audit-output/obras-preview.json \
+            --since "${{ inputs.since || '2026-11-01' }}" \
+            --limit "${{ inputs.placsp_limit || '500' }}" \
+            --refresh-days 7
+      - name: Importar SIREC sobre la copia ya refrescada
+        run: |
+          python -u scripts/importar_sirec.py \
+            --data audit-output/obras-preview.json \
+            --report audit-output/sirec-captacion.json \
+            --out audit-output/obras-merged.json \
+            --since "${{ inputs.since || '2026-11-01' }}" \
+            --summary-out audit-output/resumen-importacion.json
+          mv audit-output/obras-merged.json audit-output/obras-preview.json
+      - name: Refrescar documentos oficiales de los nuevos expedientes SIREC
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          report = json.loads(Path("audit-output/sirec-captacion.json").read_text(encoding="utf-8"))
+          ids = [str(x["idExpediente"]) for x in report.get("missing", []) if x.get("idExpediente")]
+          if ids:
+              command = [sys.executable, "-u", "scripts/refrescar_documentos_sirec.py",
+                         "--data", "audit-output/obras-preview.json",
+                         "--out", "audit-output/obras-preview.json", "--limit", str(len(ids))]
+              for sid in ids:
+                  command.extend(["--id", "SIREC-" + sid])
+              subprocess.run(command, check=True)
+          else:
+              print("No hay expedientes SIREC nuevos que refrescar.")
+          PY
+      - name: Validar integridad, corte histórico y generar resumen
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          cutoff = "${{ inputs.since || '2026-11-01' }}"
+          original = json.loads(Path("data/obras.json").read_text(encoding="utf-8"))
+          preview = json.loads(Path("audit-output/obras-preview.json").read_text(encoding="utf-8"))
+          report = json.loads(Path("audit-output/sirec-captacion.json").read_text(encoding="utf-8"))
+          imported = json.loads(Path("audit-output/resumen-importacion.json").read_text(encoding="utf-8"))
+          old = original.get("D", [])
+          new = preview.get("D", [])
+          old_by_key = {str(x.get("k")): x for x in old}
+          new_by_key = {str(x.get("k")): x for x in new}
+          missing_old = sorted(set(old_by_key) - set(new_by_key))
+          changed_history = []
+          for key, row in old_by_key.items():
+              if str(row.get("up") or "")[:10] < cutoff and new_by_key.get(key) != row:
+                  changed_history.append(key)
+          duplicate_keys = len(new_by_key) != len(new)
+          sirec_ids = [str(x.get("sirec_id")) for x in new if x.get("sirec_id")]
+          duplicate_sirec_ids = len(sirec_ids) != len(set(sirec_ids))
+          invalid_new = [x.get("k") for x in new if str(x.get("k", "")).startswith("SIREC-")
+                         and str(x.get("up") or "")[:10] < cutoff]
+          checks = {
+              "audit_complete": bool(report.get("complete")),
+              "all_original_records_preserved": not missing_old,
+              "pre_cutoff_history_unchanged": not changed_history,
+              "unique_record_keys": not duplicate_keys,
+              "unique_sirec_ids": not duplicate_sirec_ids,
+              "new_sirec_records_respect_cutoff": not invalid_new,
+              "import_errors_zero": not imported.get("errors"),
+              "detail_unavailable_zero": imported.get("detail_unavailable", 0) == 0,
+              "detail_number_mismatches_zero": imported.get("detail_number_mismatches", 0) == 0,
+          }
+          before_docs = sum(len(x.get("dc", [])) for x in old)
+          after_docs = sum(len(x.get("dc", [])) for x in new)
+          summary = {
+              "cutoff": cutoff,
+              "original_records": len(old),
+              "preview_records": len(new),
+              "sirec_candidates": report.get("summary", {}).get("unique_candidates"),
+              "sirec_missing_candidates": report.get("summary", {}).get("missing_from_database"),
+              "sirec_import": imported,
+              "documents_before": before_docs,
+              "documents_after": after_docs,
+              "documents_net_added": after_docs - before_docs,
+              "integrity_checks": checks,
+              "failed_checks": [k for k, v in checks.items() if not v],
+              "production_database_modified": False,
+          }
+          Path("audit-output/resumen-integracion.json").write_text(
+              json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(summary, ensure_ascii=False, indent=2))
+          if summary["failed_checks"]:
+              raise SystemExit("FALLO: la previsualización no supera las comprobaciones.")
+          PY
+      - name: Publicar previsualización y evidencias (sin modificar producción)
+        uses: actions/upload-artifact@v4
+        with:
+          name: integracion-datos-beta
+          path: audit-output/
+          if-no-files-found: error
+          retention-days: 30
