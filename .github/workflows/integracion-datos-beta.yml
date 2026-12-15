@@ -1,5 +1,12 @@
 name: Integración controlada de datos beta (sin publicar)
 on:
+  push:
+    branches:
+      - beta/integracion-datos-2026-12-15
+    paths:
+      - ".github/workflows/integracion-datos-beta.yml"
+      - "scripts/**"
+      - "data/obras.json"
   workflow_dispatch:
     inputs:
       since:
