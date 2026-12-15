@@ -1,0 +1,20 @@
+name: Sondeo de fichas de contratación de la Junta
+on:
+  push:
+    branches:
+      - fase-2/auditoria-captacion
+    paths:
+      - "scripts/probar_fuente_junta.py"
+      - ".github/workflows/probar-fuente-junta.yml"
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Sondear enlaces oficiales de dos expedientes
+        run: python -u scripts/probar_fuente_junta.py
