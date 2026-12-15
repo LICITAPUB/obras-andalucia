@@ -17,7 +17,7 @@ header{background:var(--charcoal);color:#fff;padding:22px max(22px,calc((100% - 
 main{max-width:1120px;margin:34px auto;padding:0 22px}.eyebrow{font-size:11px;letter-spacing:.13em;font-weight:700;color:#8a7a00;text-transform:uppercase}
 h1{font-size:30px;margin:5px 0 3px}.intro{color:var(--muted);margin:0 0 22px}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:20px 0 16px}.count{font-size:13px;color:var(--muted)}
-.search{width:min(360px,100%);padding:11px 13px;border:1px solid var(--bd);border-radius:8px;background:#fff;font:inherit}
+.search{width:min(360px,100%);padding:11px 13px;border:1px solid var(--bd);border-radius:8px;background:#fff;font:inherit}.status-filter{width:min(230px,100%);padding:11px 13px;border:1px solid var(--bd);border-radius:8px;background:#fff;font:inherit;color:var(--ink)}
 .list{display:grid;gap:13px}.item{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:18px 19px;box-shadow:var(--shadow)}
 .item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}.item h2{font-size:17px;line-height:1.35;margin:0 0 11px}.remove{flex:none;border:1px solid #e4dca8;background:#fff9d8;color:#806900;border-radius:8px;padding:7px 10px;font-size:12px;font-weight:700}.remove:hover{background:#fff0a8}
 .meta{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.tag{background:#f0f0ec;border-radius:5px;padding:4px 7px;font-size:11px;color:#55574f}.details{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin:10px 0 13px}.field label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.field strong{font-size:12px;font-weight:500;overflow-wrap:anywhere}
@@ -33,7 +33,7 @@ h1{font-size:30px;margin:5px 0 3px}.intro{color:var(--muted);margin:0 0 22px}
 <div class="eyebrow">Espacio de seguimiento</div>
 <h1>★ Mis licitaciones</h1>
 <p class="intro">Tu selección de expedientes para consultar y seguir de cerca.</p>
-<div class="toolbar"><span class="count" id="count">Cargando licitaciones guardadas…</span><input class="search" id="search" type="search" placeholder="Buscar en mis licitaciones…" aria-label="Buscar en mis licitaciones"></div>
+<div class="toolbar"><span class="count" id="count">Cargando licitaciones guardadas…</span><select class="status-filter" id="statusFilter" aria-label="Filtrar por estado"><option value="">Todos los estados</option><option>En plazo</option><option>Plazo vencido</option><option>En evaluación</option><option>Adjudicada</option><option>Resuelta</option><option>Anuncio previo</option><option>Anulada</option><option>Cerrada</option><option>Retirada del feed</option><option>Desconocido</option></select><input class="search" id="search" type="search" placeholder="Buscar en mis licitaciones…" aria-label="Buscar en mis licitaciones"></div>
 <section class="list" id="list" aria-live="polite"></section>
 <div class="note">Versión inicial de la interfaz. Por ahora, la lista se guarda en este navegador. En una fase posterior se conectará al acceso de usuarios y al alojamiento de Google Sites para disponer de una lista centralizada.</div>
 </main>
@@ -48,8 +48,8 @@ function money(v){var n=Number(v);return Number.isFinite(n)?n.toLocaleString("es
 function date(v){if(!v)return "No consta";var d=new Date(v);return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString("es-ES")}
 function remove(key){delete saved[key];try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}render()}
 function render(){
- var q=$("search").value.trim().toLocaleLowerCase("es");
- var chosen=data.filter(function(d){return !!saved[d.k]}).filter(function(d){return !q||[d.t,d.id,d.org,d.mun,d.prov,d.k].join(" ").toLocaleLowerCase("es").includes(q)});
+ var q=$("search").value.trim().toLocaleLowerCase("es"),status=$("statusFilter").value;
+ var chosen=data.filter(function(d){return !!saved[d.k]}).filter(function(d){return !status||String(d.estado||"Desconocido")===status}).filter(function(d){return !q||[d.t,d.id,d.org,d.mun,d.prov,d.k].join(" ").toLocaleLowerCase("es").includes(q)});
  $("count").textContent=Object.keys(saved).filter(function(k){return saved[k]}).length+" guardadas · "+chosen.length+" visibles";
  var list=$("list");list.innerHTML="";
  if(!chosen.length){
@@ -68,6 +68,7 @@ function render(){
  });
 }
 $("search").addEventListener("input",render);
+$("statusFilter").addEventListener("change",render);
 readSaved();
 fetch("data/obras.json?v="+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){data=Array.isArray(j.D)?j.D:[];render()}).catch(function(){ $("count").textContent="No se han podido cargar las licitaciones";$("list").innerHTML='<div class="empty"><h2>Error al cargar los datos</h2><p>Vuelve al radar e inténtalo de nuevo más tarde.</p></div>'});
 })();
