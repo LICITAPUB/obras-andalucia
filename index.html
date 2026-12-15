@@ -42,6 +42,13 @@
 .lot-row span{font-size:10px;color:var(--muted)}
 @media(max-width:760px){.sidebar{padding:12px 15px}.brand{padding:0 0 10px}.side-filters{gap:6px}.side-filters input,.side-filters select{height:34px}}
 
+.favorites-nav{width:100%;display:flex;align-items:center;gap:9px;margin:12px 0 2px;padding:10px 11px;background:rgba(255,217,0,.1);border:1px solid rgba(255,217,0,.38);border-radius:9px;color:#fff;text-align:left;font-weight:700;font-size:12px}
+.favorites-nav:hover,.favorites-nav.active{background:rgba(255,217,0,.22);border-color:var(--yellow)}
+.favorites-nav-star{color:var(--yellow);font-size:19px;line-height:1}
+.favorites-nav-count{margin-left:auto;min-width:22px;padding:2px 6px;border-radius:20px;background:var(--yellow);color:var(--charcoal);text-align:center;font-size:10px}
+.favorite-toggle{float:right;margin:-3px 0 8px 10px;padding:5px 9px;border:1px solid var(--bd);border-radius:7px;background:#fff;color:#8a8c83;font-size:18px;line-height:1}
+.favorite-toggle.saved{color:#9a7900;background:#fff8c9;border-color:#e1c32b}
+.favorite-toggle:hover{border-color:#c2a500}
 .side-filters{display:flex;flex-direction:column;gap:7px;padding:0 2px}.side-filters label{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#c9cbc4;font-weight:700;margin-top:4px}.side-filters input,.side-filters select{width:100%;min-width:0;background:#fff;color:#252622;border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:9px 8px;font-size:12px;height:37px}.side-filters input:focus,.side-filters select:focus{outline:2px solid var(--yellow);outline-offset:1px}.side-reset,.side-export{width:100%;padding:9px 8px;border-radius:7px;font-size:12px;font-weight:700}.side-reset{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3);margin-top:6px}.side-reset:hover{background:rgba(255,255,255,.1);border-color:var(--yellow)}.side-export{background:var(--yellow);color:var(--charcoal);border:1px solid var(--yellow)}@media(max-width:760px){.sidebar{overflow:visible}.side-filters{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.side-filters label{margin-top:3px}.side-filters input{grid-column:1/-1}.side-filters .side-reset,.side-filters .side-export{grid-column:span 1}.side-label.filter-label{display:block;margin:14px 8px 8px}}
 .placsp-panel{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:17px 19px;margin:0 0 17px;box-shadow:var(--shadow)}
 .placsp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:13px}.placsp-head h2{font-size:17px;color:var(--charcoal);margin:2px 0}.placsp-head p{margin:3px 0 0}
@@ -319,6 +326,20 @@ function ph(x){var t=x[0],n=nm(x[1]),c=x[4]||"";
  if(/pliego|proyecto|memoria|necesidad|inicio|aprobaci|anexo|deuc|bc3|precios|estabilidad|divisi|licitaci|aclarac|rectific|cuadro|plano|estudio|presupuesto|suficiencia|providencia|informe de insuficiencia|replanteo|mediciones|modelo|informe juridico|actuaciones preparatorias|fiscalizaci|huella|visita/.test(n))return "A";
  return "";
 }
+/* ---- favoritos personales ---- */
+var favoriteIds={};
+try{favoriteIds=JSON.parse(localStorage.getItem("licitapub_favoritas")||"{}")||{}}catch(e){favoriteIds={}}
+var favoritesOnly=false;
+var favoriteNav=document.createElement("button");
+favoriteNav.type="button";favoriteNav.className="favorites-nav";
+favoriteNav.innerHTML='<span class="favorites-nav-star">★</span><span class="favorites-nav-label">Mis licitaciones</span><span class="favorites-nav-count" id="favoritesCount">0</span>';
+favoriteNav.setAttribute("aria-pressed","false");
+favoriteNav.onclick=function(){favoritesOnly=!favoritesOnly;favoriteNav.classList.toggle("active",favoritesOnly);favoriteNav.setAttribute("aria-pressed",String(favoritesOnly));render();var target=document.getElementById("resultsSection");if(target)target.scrollIntoView({behavior:"smooth",block:"start"})};
+var sideBar=document.querySelector(".sidebar"),sideAnchor=sideBar&&sideBar.querySelector(".side-label");
+if(sideBar)sideBar.insertBefore(favoriteNav,sideAnchor||null);
+function saveFavorites(){try{localStorage.setItem("licitapub_favoritas",JSON.stringify(favoriteIds))}catch(e){}}
+function favoriteCount(){return Object.keys(favoriteIds).filter(function(k){return favoriteIds[k]}).length}
+function toggleFavorite(key){if(favoriteIds[key])delete favoriteIds[key];else favoriteIds[key]=true;saveFavorites();render()}
 /* ---- dashboard ---- */
 /* ---- helpers de tarjetas ---- */
 function node(tag,cls,text){
@@ -348,6 +369,7 @@ function fichaDe(d){return d&&d.ficha?d.ficha:null}
 function filt(){
  var q=nm($("q").value),p=$("prov").value,s=$("src").value,e=$("est").value,k=$("clas").value,r=$("imp").value,orden=$("orden").value;
  return D.filter(function(d){
+  return (!favoritesOnly||!!favoriteIds[d.k])&&
   var importe=Number(d.imp)||0,okImporte=r==="all"||(r==="1-2"&&importe>=1000000&&importe<2000000)||(r==="2-3"&&importe>=2000000&&importe<3000000)||(r==="3-4"&&importe>=3000000&&importe<4000000)||(r==="4-5"&&importe>=4000000&&importe<=5000000)||(r==="5+"&&importe>5000000);
   return (!p||(d.prov===p||(Array.isArray(d.provincias_ejecucion)&&d.provincias_ejecucion.indexOf(p)>=0)))&&(!s||d.src===s)&&(!e||estadoVisible(d)===e)&&(!k||(k==="sin_clasificar"?!d.clasificacion_radar:d.clasificacion_radar===k))&&okImporte&&(!q||nm(d.t+" "+d.mun+" "+d.prov+" "+(d.provincias_ejecucion||[]).join(" ")+" "+d.org+" "+d.id+" "+(d.cpv||[]).join(" ")+" "+(d.clasificacion_radar||"")+" "+JSON.stringify(d.lotes||[])+" "+(d.ficha?JSON.stringify(d.ficha):"")).indexOf(q)>=0);
  }).sort(function(a,b){
@@ -363,6 +385,7 @@ function filt(){
 
 function render(){
  var L=filt(),S="http://www.w3.org/2000/svg",hoy=fechaLocal(),lim=new Date(Date.now()+15*864e5).toISOString().slice(0,10);
+ if($("favoritesCount"))$("favoritesCount").textContent=favoriteCount().toLocaleString("es-ES");
 
  $("n").textContent=L.length.toLocaleString("es-ES");
  $("tot").textContent=eur(L.reduce(function(a,d){return a+d.imp},0));
@@ -399,11 +422,15 @@ function render(){
   r.children[0].textContent=p;r.children[1].style.width=((by[p]||0)/mx*100)+"%";
   r.children[2].textContent=((by[p]||0)/1e6).toLocaleString("es-ES",{maximumFractionDigits:1})+" M€";$("bars").appendChild(r)});
  var l=$("lst");l.innerHTML="";
- $("cnt").textContent=L.length>100?"Mostrando las 100 de mayor importe de "+L.length.toLocaleString("es-ES"):L.length+" licitaciones encontradas";
+ $("cnt").textContent=favoritesOnly
+  ?(L.length+" licitaciones guardadas en Mis licitaciones")
+  :(L.length>100?"Mostrando las 100 de mayor importe de "+L.length.toLocaleString("es-ES"):L.length+" licitaciones encontradas");
  L.slice(0,100).forEach(function(d){
   var e=document.createElement("article");e.className="it"+(sel===d.k?" on":"");e.setAttribute("data-id",d.k);
   e.innerHTML='<h3></h3><div class="m"><span class="tg e"></span><span class="tg s"></span><span class="tg c"></span><span class="a"></span></div><div class="m" style="margin-top:5px"><a target="_blank" rel="noopener" class="u">Ver licitación oficial ↗</a></div><div class="lotes-slot"></div><div class="ficha-slot"></div><div class="dc"></div>';
-  e.querySelector("h3").textContent=d.t;var te=e.querySelector(".tg.e");var est=estadoVisible(d);te.textContent=est;te.style.background=ESTC[est]||"#7d7d77";var ts=e.querySelector(".tg.s");ts.textContent=d.src;ts.style.background="var(--charcoal)";var tc=e.querySelector(".tg.c");tc.textContent=d.clasificacion_radar==="candidato_cpv"?"Candidato CPV":d.clasificacion_radar==="obra_confirmada"?"Obra confirmada":"Sin clasificar";tc.style.background=d.clasificacion_radar==="candidato_cpv"?"#b7791f":d.clasificacion_radar==="obra_confirmada"?"#34865c":"#77796f";tc.title=d.motivo_clasificacion||"Registro anterior pendiente de clasificación";
+  e.querySelector("h3").textContent=d.t;
+  var fav=document.createElement("button");fav.type="button";fav.className="favorite-toggle"+(favoriteIds[d.k]?" saved":"");fav.textContent=favoriteIds[d.k]?"★":"☆";fav.title=favoriteIds[d.k]?"Quitar de Mis licitaciones":"Guardar en Mis licitaciones";fav.setAttribute("aria-label",fav.title);fav.setAttribute("aria-pressed",String(!!favoriteIds[d.k]));fav.onclick=function(ev){ev.stopPropagation();toggleFavorite(d.k)};e.insertBefore(fav,e.querySelector("h3"));
+  var te=e.querySelector(".tg.e");var est=estadoVisible(d);te.textContent=est;te.style.background=ESTC[est]||"#7d7d77";var ts=e.querySelector(".tg.s");ts.textContent=d.src;ts.style.background="var(--charcoal)";var tc=e.querySelector(".tg.c");tc.textContent=d.clasificacion_radar==="candidato_cpv"?"Candidato CPV":d.clasificacion_radar==="obra_confirmada"?"Obra confirmada":"Sin clasificar";tc.style.background=d.clasificacion_radar==="candidato_cpv"?"#b7791f":d.clasificacion_radar==="obra_confirmada"?"#34865c":"#77796f";tc.title=d.motivo_clasificacion||"Registro anterior pendiente de clasificación";
   var meta=e.querySelector(".ficha-slot"),fecha=fd(d.pl);
   if(d.pl){var hora=String(d.pl).match(/[T\s](\d{2}:\d{2})(?::\d{2})?/);if(hora)fecha+=" · "+hora[1]}
   var datos=[["Expediente",d.id||"No consta"],["Órgano de contratación",d.org||"No consta"],["Ubicación de ejecución",Array.isArray(d.provincias_ejecucion)&&d.provincias_ejecucion.length>1?("Varias provincias: "+d.provincias_ejecucion.join(", ")):((d.mun||"")+(d.prov?" · "+d.prov:"")||"No consta")],["Importe registrado (criterio anterior)",Number(d.imp||0).toLocaleString("es-ES",{minimumFractionDigits:2,maximumFractionDigits:2})+" €"],["Fecha límite de presentación",fecha],["Identificador",d.k||"No consta"]];
