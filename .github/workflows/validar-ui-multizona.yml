@@ -1,5 +1,13 @@
 name: Validar filtros de ejecución multizona
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "detalle.html"
+      - "scripts/validar_ui_multizona.py"
+      - ".github/workflows/validar-ui-multizona.yml"
   push:
     branches:
       - fase-2/auditoria-captacion
