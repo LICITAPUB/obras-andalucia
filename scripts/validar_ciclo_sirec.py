@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import re
 import sys
-import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,8 +46,10 @@ def main() -> int:
     old_numbers = {norm(row.get("id")) for row in old_rows if row.get("id")}
     added_numbers = [norm(row.get("id")) for row in added_rows if row.get("id")]
 
+    province_codes = {"04", "11", "14", "18", "21", "23", "29", "41"}
     checks = {
         "audit_complete": bool(report.get("complete")) and report.get("cutoff") == CUTOFF,
+        "all_eight_provinces_scanned": set(report.get("summary", {}).get("raw_by_province", {})) == province_codes,
         "post_audit_complete": bool(post.get("complete")) and post.get("cutoff") == CUTOFF,
         "all_original_records_preserved": old_keys.issubset(new_keys),
         "all_original_records_unchanged": all(new_by_key.get(key) == row for key, row in old_by_key.items()),
@@ -81,6 +82,7 @@ def main() -> int:
         "original_records": len(old_rows),
         "final_records": len(new_rows),
         "unique_candidates": report.get("summary", {}).get("unique_candidates"),
+        "provinces_covered": sorted(report.get("summary", {}).get("raw_by_province", {}).keys()),
         "candidates_to_import": len(expected_ids),
         "records_added": len(added_rows),
         "documents_in_new_records": sum(len(row.get("dc", [])) for row in added_rows),
