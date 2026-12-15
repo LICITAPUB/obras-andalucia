@@ -1,0 +1,140 @@
+name: Integración controlada SIREC en rama de producción
+on:
+  push:
+    branches:
+      - integration/sirec-produccion-2026-12-15
+    paths:
+      - ".github/workflows/integracion-sirec-produccion.yml"
+permissions:
+  contents: write
+jobs:
+  integrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Preparar copia aislada de la base
+        run: |
+          mkdir -p audit-output
+          cp data/obras.json audit-output/obras-original.json
+      - name: Auditar SIREC con corte desde noviembre de 2026
+        run: |
+          python -u scripts/auditar_sirec_captacion.py \
+            --data audit-output/obras-original.json \
+            --out audit-output/sirec-captacion.json \
+            --since 2026-11-01 \
+            --page-size 1000 \
+            --max-pages-per-province 50
+      - name: Importar únicamente expedientes ausentes en una copia
+        run: |
+          python -u scripts/importar_sirec.py \
+            --data audit-output/obras-original.json \
+            --report audit-output/sirec-captacion.json \
+            --out audit-output/obras-importadas.json \
+            --since 2026-11-01 \
+            --summary-out audit-output/resumen-importacion.json
+      - name: Actualizar documentos oficiales de los nuevos expedientes
+        run: |
+          python - <<'PY'
+          import json, subprocess, sys
+          from pathlib import Path
+          report = json.loads(Path("audit-output/sirec-captacion.json").read_text(encoding="utf-8"))
+          ids = [str(x["idExpediente"]) for x in report.get("missing", []) if x.get("idExpediente")]
+          if ids:
+              command = [sys.executable, "-u", "scripts/refrescar_documentos_sirec.py",
+                         "--data", "audit-output/obras-importadas.json",
+                         "--out", "audit-output/obras-final.json",
+                         "--limit", str(len(ids))]
+              for sid in ids:
+                  command.extend(["--id", "SIREC-" + sid])
+              subprocess.run(command, check=True)
+          else:
+              Path("audit-output/obras-final.json").write_text(
+                  Path("audit-output/obras-importadas.json").read_text(encoding="utf-8"),
+                  encoding="utf-8")
+              print("SIREC no devuelve expedientes nuevos.")
+          PY
+      - name: Reauditar la copia y validar integridad completa
+        run: |
+          python -u scripts/auditar_sirec_captacion.py \
+            --data audit-output/obras-final.json \
+            --out audit-output/sirec-post-import.json \
+            --since 2026-11-01 \
+            --page-size 1000 \
+            --max-pages-per-province 50
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          cutoff = "2026-11-01"
+          original = json.loads(Path("audit-output/obras-original.json").read_text(encoding="utf-8"))
+          final = json.loads(Path("audit-output/obras-final.json").read_text(encoding="utf-8"))
+          report = json.loads(Path("audit-output/sirec-captacion.json").read_text(encoding="utf-8"))
+          post = json.loads(Path("audit-output/sirec-post-import.json").read_text(encoding="utf-8"))
+          imported = json.loads(Path("audit-output/resumen-importacion.json").read_text(encoding="utf-8"))
+          old_rows, new_rows = original.get("D", []), final.get("D", [])
+          old_by_key = {str(x.get("k")): x for x in old_rows}
+          new_by_key = {str(x.get("k")): x for x in new_rows}
+          old_missing = sorted(set(old_by_key) - set(new_by_key))
+          old_changed = [k for k, row in old_by_key.items() if new_by_key.get(k) != row]
+          added_rows = [x for x in new_rows if str(x.get("k")) not in old_by_key]
+          added_ids = {str(x.get("sirec_id")) for x in added_rows if x.get("sirec_id")}
+          expected_ids = {str(x.get("idExpediente")) for x in report.get("missing", []) if x.get("idExpediente")}
+          all_ids = [str(x.get("sirec_id")) for x in new_rows if x.get("sirec_id")]
+          all_keys = [str(x.get("k")) for x in new_rows]
+          checks = {
+              "audit_complete": bool(report.get("complete")) and report.get("cutoff") == cutoff,
+              "all_original_records_preserved": not old_missing,
+              "all_original_records_unchanged": not old_changed,
+              "record_keys_unique": len(all_keys) == len(set(all_keys)),
+              "sirec_ids_unique": len(all_ids) == len(set(all_ids)),
+              "new_records_respect_cutoff": all(str(x.get("up") or "")[:10] >= cutoff for x in added_rows),
+              "all_missing_candidates_imported": expected_ids.issubset(added_ids),
+              "import_errors_zero": not imported.get("errors"),
+              "detail_unavailable_zero": imported.get("detail_unavailable", 0) == 0,
+              "detail_number_mismatches_zero": imported.get("detail_number_mismatches", 0) == 0,
+              "new_sirec_docs_refreshed": all(x.get("docs_refresco_fuente") == "SIREC" for x in added_rows),
+              "post_audit_complete": bool(post.get("complete")),
+              "post_audit_missing_zero": post.get("summary", {}).get("missing_from_database") == 0,
+              "import_count_matches": len(added_rows) == imported.get("added", -1),
+          }
+          summary = {
+              "cutoff": cutoff,
+              "original_records": len(old_rows),
+              "final_records": len(new_rows),
+              "sirec_candidates": report.get("summary", {}).get("unique_candidates"),
+              "sirec_missing_candidates": len(expected_ids),
+              "sirec_added": len(added_rows),
+              "documents_in_new_records": sum(len(x.get("dc", [])) for x in added_rows),
+              "integrity_checks": checks,
+              "failed_checks": [k for k, v in checks.items() if not v],
+              "production_database_modified": False,
+          }
+          Path("audit-output/resumen-integracion-produccion.json").write_text(
+              json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(summary, ensure_ascii=False, indent=2))
+          if summary["failed_checks"]:
+              raise SystemExit("FALLO: la integración no supera las comprobaciones.")
+          PY
+      - name: Preparar base integrada en esta rama
+        run: cp audit-output/obras-final.json data/obras.json
+      - name: Guardar evidencias de validación
+        uses: actions/upload-artifact@v4
+        with:
+          name: integracion-sirec-produccion-validada
+          path: |
+            audit-output/sirec-captacion.json
+            audit-output/sirec-post-import.json
+            audit-output/resumen-importacion.json
+            audit-output/resumen-integracion-produccion.json
+          if-no-files-found: error
+          retention-days: 30
+      - name: Confirmar datos en la rama aislada
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/obras.json
+          git commit -m "Importar expedientes SIREC publicados desde noviembre de 2026"
+          git push origin HEAD
