@@ -152,14 +152,24 @@ def save_atomic(path, payload):
     os.replace(temp, path)
 
 
+def published_since(record, since):
+    """Limita el refresco a expedientes cuya última publicación cumple el corte."""
+    return str(record.get("up") or "")[:10] >= since
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", default=str(DATA))
+    parser.add_argument("--since", default="2026-11-01", help="fecha mínima de publicación (AAAA-MM-DD)")
     parser.add_argument("--limit", type=int, default=40)
     parser.add_argument("--refresh-days", type=int, default=7)
     parser.add_argument("--id", default="", help="identificador PLACSP o expediente para prueba dirigida")
     parser.add_argument("--dry-run", action="store_true", help="no escribe el JSON")
     args = parser.parse_args()
+    try:
+        datetime.strptime(args.since, "%Y-%m-%d")
+    except ValueError:
+        parser.error("--since debe tener formato AAAA-MM-DD")
     path = Path(args.out)
     payload = json.loads(path.read_text("utf-8"))
     records = payload.get("D", [])
@@ -167,14 +177,14 @@ def main():
     cutoff = now - timedelta(days=max(0, args.refresh_days))
 
     if args.id:
-        selected = [r for r in records if str(r.get("k", "")) == args.id or str(r.get("id", "")) == args.id]
+        selected = [r for r in records if (str(r.get("k", "")) == args.id or str(r.get("id", "")) == args.id) and published_since(r, args.since)]
         if not selected:
             sys.exit("No se encuentra el expediente solicitado: " + args.id)
     else:
         selected = []
         eligible = {"En plazo", "En evaluación", "Adjudicada"}
         for record in records:
-            if record.get("est") not in eligible or not record.get("u"):
+            if record.get("est") not in eligible or not record.get("u") or not published_since(record, args.since):
                 continue
             stamp = record.get("docs_refrescados_en", "")
             try:
@@ -186,7 +196,7 @@ def main():
         selected.sort(key=lambda r: (r.get("docs_refrescados_en", "") != "", r.get("up", "")), reverse=False)
         selected = selected[:max(0, args.limit)]
 
-    print(f"Expedientes candidatos: {len(selected)} | modo: {'dry-run' if args.dry_run else 'escritura'}")
+    print(f"Expedientes candidatos: {len(selected)} | publicaciones desde: {args.since} | modo: {'dry-run' if args.dry_run else 'escritura'}")
     total_added = 0
     errors = 0
     for index, record in enumerate(selected, 1):
