@@ -184,6 +184,12 @@ def main():
         selected = []
         eligible = {"En plazo", "En evaluación", "Adjudicada"}
         for record in records:
+            # Este refrescador solo procesa fichas PLACSP. Los expedientes de la
+            # Junta se atienden con refrescar_documentos_sirec.py para no marcar
+            # sus fichas como consultadas por el parser equivocado.
+            host = urllib.parse.urlparse(str(record.get("u") or "")).hostname or ""
+            if host.endswith("juntadeandalucia.es") or record.get("src") == "Junta de Andalucía":
+                continue
             if record.get("est") not in eligible or not record.get("u") or not published_since(record, args.since):
                 continue
             stamp = record.get("docs_refrescados_en", "")
