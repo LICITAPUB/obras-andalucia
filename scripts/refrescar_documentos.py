@@ -225,10 +225,14 @@ def main():
             time.sleep(0.3)
 
     print(f"RESULTADO: expedientes={len(selected)} | documentos_nuevos={total_added} | errores={errors}")
-    if errors and not args.dry_run:
-        payload["docs_refresco_ultimo_error"] = now.isoformat(timespec="seconds")
+    if not args.dry_run:
+        if errors:
+            payload["docs_refresco_ultimo_error"] = now.isoformat(timespec="seconds")
+        else:
+            payload.pop("docs_refresco_ultimo_error", None)
         save_atomic(path, payload)
+    return 2 if errors else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
