@@ -41,9 +41,9 @@ jobs:
           python -u scripts/auditar_sirec_captacion.py \
             --data data/obras.json \
             --out audit-output/sirec-captacion.json \
-            --since "${{ inputs.since }}" \
-            --page-size "${{ inputs.page_size }}" \
-            --max-pages-per-province "${{ inputs.max_pages }}"
+            --since "${{ inputs.since || '2026-11-01' }}" \
+            --page-size "${{ inputs.page_size || '1000' }}" \
+            --max-pages-per-province "${{ inputs.max_pages || '50' }}"
       - name: Comprobar el expediente 1036636 en el resultado
         run: |
           python - <<'PY'
@@ -62,7 +62,7 @@ jobs:
             --data data/obras.json \
             --report audit-output/sirec-captacion.json \
             --out audit-output/obras-preview.json \
-            --since "${{ inputs.since }}" \
+            --since "${{ inputs.since || '2026-11-01' }}" \
             --dry-run \
             --summary-out audit-output/resumen-importacion.json
       - name: Publicar auditoría y previsualización
