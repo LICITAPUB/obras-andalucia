@@ -14,7 +14,7 @@
 @media(max-width:1100px){.filters-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.filters-grid input{grid-column:1/-1}.card-meta{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.sidebar{position:relative;width:100%;height:auto;padding:12px 15px;display:block}.brand{display:flex;align-items:center;gap:12px;padding:0 0 10px;border:0}.brand img{width:112px;margin:0}.brand span{font-size:11px}.brand small{font-size:9px}.side-label{display:none}.side-action{margin-top:8px;padding:8px 10px}.side-foot{display:none}.w{margin:0;padding:15px 12px 35px}.topbar{margin-bottom:14px}.topbar h1{font-size:22px}.topbar img{width:95px}.upload-card,.filters-card,.map-section,.results-section{padding:13px}.map-title{align-items:flex-start}.map-legend-note{display:none}.filters-grid{grid-template-columns:1fr 1fr}.filters-grid input{grid-column:1/-1}.card-meta{grid-template-columns:1fr 1fr}.tech-grid{grid-template-columns:1fr}.it{padding:12px}.it h3{font-size:14px}.results-tag{display:none}}
 @media(max-width:420px){.card-meta{grid-template-columns:1fr 1fr}.k{grid-template-columns:1fr 1fr}.upload-actions button{flex:1}.section-head{align-items:flex-start}.doc-toggle{flex:1 1 100%;text-align:left}}
-\n.sidebar{height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}.side-label.filter-label{margin-top:18px;margin-bottom:8px}.side-load{position:static;bottom:auto;flex-shrink:0;margin-top:9px!important;box-shadow:none;border-color:rgba(255,217,0,.5);background:rgba(255,217,0,.1)}.side-load .side-icon{flex:0 0 34px}.side-demo{margin-top:9px!important;flex-shrink:0}.side-foot{margin-top:18px;flex-shrink:0}
+\n.sidebar{height:100vh;height:100dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent}.side-label.filter-label{margin-top:18px;margin-bottom:8px}.side-load{position:static;bottom:auto;flex-shrink:0;margin-top:9px!important;box-shadow:none;border-color:rgba(255,217,0,.5);background:rgba(255,217,0,.1)}.side-load .side-icon{flex:0 0 34px}.side-foot{margin-top:18px;flex-shrink:0}
 /* Ajuste compacto de la barra lateral: prioriza filtros y accesos completos */
 .sidebar{padding:13px 12px;gap:0}
 .brand{padding:0 5px 12px}
@@ -32,7 +32,7 @@
 .side-action small{font-size:9px;margin-top:2px;line-height:1.2}
 .side-icon{width:29px;height:29px;flex:0 0 29px;font-size:17px}
 .side-arrow{font-size:19px}
-.side-load,.side-demo{margin-top:6px!important}
+.side-load{margin-top:6px!important}
 .side-foot{margin-top:10px;padding:10px 6px 0;font-size:10px}
 .lotes-panel{margin-top:10px;padding:10px 11px;border:1px solid var(--bd);border-radius:8px;background:#fbfbf8}
 .lotes-panel summary{cursor:pointer;font-size:11px;font-weight:700;color:var(--charcoal)}
@@ -66,7 +66,7 @@
 .side-action b{font-size:12px;line-height:1.2}
 .side-action small{font-size:10px;margin-top:2px;line-height:1.2}
 .side-icon{width:28px;height:28px;flex:0 0 28px;font-size:17px}
-.side-load,.side-demo{margin-top:5px!important}
+.side-load{margin-top:5px!important}
 .side-load .side-icon{flex-basis:28px}
 .side-foot{padding:8px 6px 0;margin-top:auto;font-size:10px}
 .side-foot small{font-size:9px}
@@ -93,7 +93,7 @@
    <button id="resetFilters" type="button" class="side-reset">Limpiar filtros</button><button id="csv" class="side-export" type="button">⇩ Exportar CSV</button>
   </div>
 <button id="openStats" class="side-action"><span class="side-icon">▥</span><span><b>Consulta de importes</b><small>Estadísticas económicas</small></span><span class="side-arrow">›</span></button>
-<a class="side-action side-demo" href="detalle.html?demo=1" style="text-decoration:none"><span class="side-icon">▤</span><span><b>Vista de ficha</b><small>Ver diseño con datos de ejemplo</small></span><span class="side-arrow">›</span></a>
+
 <a class="side-action side-load" href="carga.html" style="text-decoration:none;margin-top:9px"><span class="side-icon">⇧</span><span><b>Carga manual ATOM</b><small>Importar ZIP o ficheros ATOM</small></span><span class="side-arrow">›</span></a>
  <div class="side-foot"><span class="status-dot"></span> Panel de seguimiento<br><small>GUAMAR · Uso interno</small></div>
 </aside>

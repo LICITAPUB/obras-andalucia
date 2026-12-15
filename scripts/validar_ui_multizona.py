@@ -34,6 +34,7 @@ def main():
         ("exportación CSV de provincias","Provincias de ejecución" in index),
         ("ficha de detalle multizona","Varias provincias:" in detail),
         ("panel independiente de contadores SIREC",'id="sirecPanel"' in index and "function renderSirecProgress" in index),
+        ("acceso de demostración retirado",'href="detalle.html?demo=1"' not in index and "side-demo" not in index),
     ]
     for label,ok in required:
         print(("OK" if ok else "ERROR")+" | "+label)
